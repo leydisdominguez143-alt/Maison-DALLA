@@ -53,10 +53,6 @@ import { AccessibilityService, A11y } from './core/services/accessibility.servic
             }
           </button>
 
-          <button id="a11y-trigger" class="hdr-btn" type="button" (click)="toggleA11y()" [attr.aria-expanded]="a11yOpen()" [attr.aria-label]="t('aria.a11y')">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="1.7"/><path d="M5 8.5c4.7 1.3 9.3 1.3 14 0M12 9v5.5m0 0-3 5.5m3-5.5 3 5.5"/></svg>
-          </button>
-
           <a routerLink="/bolsa" class="hdr-btn bag-link" [attr.aria-label]="t('aria.cart') + ': ' + cart.itemCount() + ' ' + t('aria.items')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1 12h-11l-1-12Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
             <span class="bag-count" [class.bump]="bump()">{{ cart.itemCount() }}</span>
@@ -81,7 +77,7 @@ import { AccessibilityService, A11y } from './core/services/accessibility.servic
     }
 
     @if (a11yOpen()) {
-      <aside class="a11y-panel" role="dialog" aria-labelledby="a11y-title">
+      <aside id="a11y-panel" class="a11y-panel" role="dialog" aria-labelledby="a11y-title">
         <div class="a11y-head">
           <h2 id="a11y-title">{{ t('a11y.title') }}</h2>
           <button id="a11y-close" type="button" class="a11y-x" (click)="closeA11y()" [attr.aria-label]="t('a11y.close')">×</button>
@@ -100,6 +96,12 @@ import { AccessibilityService, A11y } from './core/services/accessibility.servic
         <p class="a11y-hint">{{ t('a11y.hint') }}</p>
       </aside>
     }
+
+    <button id="a11y-trigger" class="a11y-fab" type="button" (click)="toggleA11y()"
+            [attr.aria-expanded]="a11yOpen()" aria-controls="a11y-panel" aria-haspopup="dialog"
+            [attr.aria-label]="t('aria.a11y')" [attr.title]="t('aria.a11y')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="1.7"/><path d="M5 8.5c4.7 1.3 9.3 1.3 14 0M12 9v5.5m0 0-3 5.5m3-5.5 3 5.5"/></svg>
+    </button>
 
     <main id="contenido" tabindex="-1"><router-outlet /></main>
 
@@ -179,7 +181,11 @@ import { AccessibilityService, A11y } from './core/services/accessibility.servic
     @keyframes sheet-in{from{opacity:0}to{opacity:1}}
 
     /* ---------- PANEL DE ACCESIBILIDAD ---------- */
-    .a11y-panel{position:fixed;z-index:120;right:24px;top:calc(var(--header-h) + 8px);width:min(380px,calc(100vw - 32px));max-height:calc(100svh - var(--header-h) - 24px);overflow:auto;padding:22px;background:var(--surface);color:var(--text);border:1px solid var(--gold);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+    .a11y-fab{position:fixed;z-index:121;right:24px;bottom:calc(24px + env(safe-area-inset-bottom));display:grid;place-items:center;width:64px;height:64px;padding:0;border:3px solid #fff;border-radius:50%;background:#ffd54a;color:#080c14;box-shadow:0 4px 18px rgba(0,0,0,.55);cursor:pointer;transition:transform .2s,background .2s}
+    .a11y-fab:hover{transform:scale(1.08);background:#ffe27a}
+    .a11y-fab svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .a11y-fab:focus-visible{outline:4px solid #080c14;outline-offset:4px}
+    .a11y-panel{position:fixed;z-index:120;right:24px;bottom:calc(104px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 32px));max-height:calc(100svh - 136px - env(safe-area-inset-bottom));overflow:auto;padding:22px;background:var(--surface);color:var(--text);border:1px solid var(--gold);box-shadow:0 24px 60px rgba(0,0,0,.45)}
     .a11y-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
     .a11y-head h2{margin:0;font:500 26px var(--font-editorial)}
     .a11y-x{width:44px;height:44px;font-size:30px;background:none;border:0;color:var(--text);cursor:pointer}
@@ -225,7 +231,8 @@ import { AccessibilityService, A11y } from './core/services/accessibility.servic
       .hdr-btn{min-width:44px;height:44px}
       .lang-btn{padding:0 6px}
       .site-header.scrolled .brand{flex-direction:column;gap:0;align-items:center}
-      .a11y-panel{top:max(8px,env(safe-area-inset-top));right:8px;width:calc(100vw - 16px);max-height:calc(100svh - 16px - env(safe-area-inset-top))}
+      .a11y-fab{right:16px;bottom:calc(16px + env(safe-area-inset-bottom))}
+      .a11y-panel{right:8px;bottom:calc(88px + env(safe-area-inset-bottom));width:calc(100vw - 16px);max-height:calc(100svh - 112px - env(safe-area-inset-bottom))}
     }
   `]
 })
