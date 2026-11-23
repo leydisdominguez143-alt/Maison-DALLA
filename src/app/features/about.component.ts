@@ -1,7 +1,8 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, computed, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AccessibilityService } from '../core/services/accessibility.service';
 import { I18nService, Lang } from '../core/services/i18n.service';
+import { AboutContent, ApiService } from '../core/services/api.service';
 
 // ======================================================================
 //  EQUIPO FUNDADOR: cambia aquí los nombres reales (2 mujeres y 2 hombres).
@@ -18,7 +19,7 @@ const NUMERALS = ['I', 'II', 'III', 'IV'];
 const IMG_HERO = 'assets/images/atelier-hero.png';
 const IMG_STORY = 'assets/images/FONDO-PAREJA.png';
 
-interface Copy {
+export interface Copy {
   eyebrow: string; h1a: string; h1b: string; lead: string; ctaAtelier: string; ctaCatalog: string;
   facts: { n: string; l: string }[];
   frameTag: string;
@@ -133,6 +134,52 @@ export const COPY: Record<Lang, Copy> = {
   }
 };
 
+export interface AboutTextField { key: string; label: string; value: string; }
+export type AboutImageKey =
+  | 'about.image.hero'
+  | 'about.image.story'
+  | 'about.image.team.0'
+  | 'about.image.team.1'
+  | 'about.image.team.2'
+  | 'about.image.team.3';
+
+const TEAM_IMAGE_KEYS: readonly AboutImageKey[] = [
+  'about.image.team.0',
+  'about.image.team.1',
+  'about.image.team.2',
+  'about.image.team.3'
+];
+
+export const ABOUT_DEFAULT_IMAGES: Partial<Record<AboutImageKey, string>> = {
+  'about.image.hero': IMG_HERO,
+  'about.image.story': IMG_STORY
+};
+
+export function aboutTextFields(lang: Lang): AboutTextField[] {
+  const fields: AboutTextField[] = [];
+  const humanize = (path: string) => path.split('.').map(part => {
+    if (/^\d+$/.test(part)) return `Elemento ${Number(part) + 1}`;
+    const words = part.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2');
+    return words.replace(/^./, char => char.toUpperCase());
+  }).join(' · ');
+  const walk = (value: unknown, path: string): void => {
+    if (typeof value === 'string') {
+      fields.push({ key: `about.${path}.${lang}`, label: humanize(path), value });
+    } else if (Array.isArray(value)) {
+      value.forEach((item, index) => walk(item, path ? `${path}.${index}` : String(index)));
+    } else if (value && typeof value === 'object') {
+      Object.entries(value).forEach(([key, item]) => walk(item, path ? `${path}.${key}` : key));
+    }
+  };
+  walk(COPY[lang], '');
+  TEAM.forEach((member, index) => fields.push({
+    key: `about.team.${index}.name.${lang}`,
+    label: `Equipo · Integrante ${index + 1} · Nombre`,
+    value: member.name
+  }));
+  return fields;
+}
+
 // Iconos del paso a paso: cinta métrica, ojo y bolsa
 const STEP_ICONS = [
   'M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v4',                      // cinta métrica
@@ -146,6 +193,7 @@ const STEP_ICONS = [
   imports: [RouterLink],
   template: `
     <div class="about">
+      @if (contentError()) { <p class="content-error" role="status">{{ contentError() }}</p> }
       <!-- ============ PORTADA ============ -->
       <section class="hero contenedor" aria-labelledby="about-h1">
         <div class="hero-copy">
@@ -166,7 +214,7 @@ const STEP_ICONS = [
           </dl>
         </div>
         <figure class="frame hero-frame reveal" style="--d:300ms">
-          <img [src]="imgHero" alt="" fetchpriority="high" width="1536" height="1024">
+          <img [src]="imageSource('about.image.hero')" alt="" fetchpriority="high" width="1536" height="1024">
           <figcaption>{{ c().frameTag }}</figcaption>
         </figure>
       </section>
@@ -183,7 +231,7 @@ const STEP_ICONS = [
       <!-- ============ HISTORIA ============ -->
       <section class="story contenedor" aria-labelledby="about-story">
         <figure class="frame story-frame rv">
-          <img [src]="imgStory" alt="" loading="lazy" width="1672" height="941">
+          <img [src]="imageSource('about.image.story')" alt="" loading="lazy" width="1672" height="941">
         </figure>
         <div class="story-copy rv" style="--d:150ms">
           <p class="eyebrow">{{ c().storyEyebrow }}</p>
@@ -249,8 +297,12 @@ const STEP_ICONS = [
         <ul class="people">
           @for (p of team; track $index) {
             <li class="person rv" [style.--d]="($index * 90) + 'ms'">
-              <span class="mono" aria-hidden="true">{{ numerals[$index] }}</span>
-              <h3>{{ p.name }}</h3>
+              @if (teamImage($index); as image) {
+                <img class="portrait" [src]="image" [alt]="teamName($index, p.name)" loading="lazy">
+              } @else {
+                <span class="mono" aria-hidden="true">{{ numerals[$index] }}</span>
+              }
+              <h3>{{ teamName($index, p.name) }}</h3>
               <p>{{ p.f ? c().roleF : c().roleM }}</p>
             </li>
           }
@@ -271,6 +323,7 @@ const STEP_ICONS = [
   styles: [`
     :host{display:block;--ease:cubic-bezier(.2,.7,.2,1)}
     .about{background:var(--bg,#05080d);color:var(--text,#f4efe6);overflow:hidden}
+    .content-error{margin:0;padding:8px 20px;text-align:center;background:#5a332f;color:#fff;font-size:12px}
     .contenedor{width:100%;max-width:1480px;margin:0 auto;padding:0 clamp(20px,5vw,72px)}
     .eyebrow{margin:0 0 18px;font-size:11px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--gold,#d9b86a)}
     em{font-style:italic;font-weight:400;color:var(--gold,#d9b86a)}
@@ -348,6 +401,7 @@ const STEP_ICONS = [
     .person{display:grid;justify-items:center;gap:6px;padding:34px 20px 30px;text-align:center;border:1px solid var(--line,rgba(217,184,106,.28));transition:transform .5s var(--ease),border-color .5s}
     .person:hover{transform:translateY(-6px);border-color:var(--gold,#d9b86a)}
     .mono{display:grid;place-items:center;width:96px;height:96px;margin-bottom:14px;border:1px solid var(--gold,#d9b86a);border-radius:50%;font:italic 400 34px var(--font-editorial);color:var(--gold,#d9b86a);background:radial-gradient(circle,var(--glow,#172131),transparent 75%)}
+    .portrait{width:128px;height:160px;margin-bottom:14px;object-fit:cover;object-position:center;border:1px solid var(--gold,#d9b86a);border-radius:64px 64px 4px 4px}
     .person h3{margin:0;font:400 22px/1.2 var(--font-editorial)}
     .person p{margin:0;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted,#a9a194)}
 
@@ -378,9 +432,12 @@ const STEP_ICONS = [
 export class AboutComponent implements AfterViewInit, OnDestroy {
   private readonly tr = inject(I18nService);
   private readonly a11y = inject(AccessibilityService);
+  private readonly api = inject(ApiService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private io?: IntersectionObserver;
 
+  readonly aboutContent = signal<AboutContent>({});
+  readonly contentError = signal('');
   readonly c = computed(() => this.applyTextOverrides(COPY[this.tr.lang()]));
   readonly team = TEAM;
   readonly numerals = NUMERALS;
@@ -388,9 +445,19 @@ export class AboutComponent implements AfterViewInit, OnDestroy {
   readonly imgHero = IMG_HERO;
   readonly imgStory = IMG_STORY;
 
+  constructor() {
+    void this.api.getAboutContent().then(
+      content => this.aboutContent.set(content),
+      error => this.contentError.set(this.api.errorMessage(error, 'No se pudieron cargar las actualizaciones de la página Nosotros.'))
+    );
+  }
+
   private applyTextOverrides(copy: Copy): Copy {
     const resolve = (value: unknown, path: string): unknown => {
-      if (typeof value === 'string') return this.tr.text(`about.${path}`, this.tr.lang(), value);
+      if (typeof value === 'string') {
+        const key = `about.${path}.${this.tr.lang()}`;
+        return this.aboutContent()[key] ?? this.tr.text(`about.${path}`, this.tr.lang(), value);
+      }
       if (Array.isArray(value)) return value.map((item, index) => resolve(item, `${path}.${index}`));
       if (value && typeof value === 'object') {
         return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolve(item, path ? `${path}.${key}` : key)]));
@@ -398,6 +465,23 @@ export class AboutComponent implements AfterViewInit, OnDestroy {
       return value;
     };
     return resolve(copy, '') as Copy;
+  }
+
+  teamName(index: number, fallback: string): string {
+    const lang = this.tr.lang();
+    return this.aboutContent()[`about.team.${index}.name.${lang}`]
+      ?? this.tr.text(`about.team.${index}.name`, lang, fallback);
+  }
+
+  imageSource(key: AboutImageKey): string {
+    const draft = this.aboutContent();
+    return draft[key] || ABOUT_DEFAULT_IMAGES[key] || '';
+  }
+
+  teamImage(index: number): string | null {
+    const key = TEAM_IMAGE_KEYS[index];
+    if (!key) return null;
+    return this.aboutContent()[key] || null;
   }
 
   ngAfterViewInit(): void {

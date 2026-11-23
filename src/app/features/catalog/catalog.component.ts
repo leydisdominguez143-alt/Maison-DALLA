@@ -30,7 +30,7 @@ import { I18nService } from '../../core/services/i18n.service';
           </article>
         }
       </div>
-      @if(filtered().length === 0){<p class="empty">{{ t('cat.empty') }} <button type="button" class="link" (click)="reset()">{{ t('cat.reset') }}</button></p>}
+      @if(!productService.loading() && !productService.error() && filtered().length === 0){<p class="empty">{{ t('cat.empty') }} <button type="button" class="link" (click)="reset()">{{ t('cat.reset') }}</button></p>}
       @if(message){<p class="toast" role="status">{{ message }}</p>}
     </section>
     @if (selectedProduct(); as product) {

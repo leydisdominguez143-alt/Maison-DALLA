@@ -1,11 +1,13 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../core/services/i18n.service';
+import { ApiService, PublicSettings } from '../../core/services/api.service';
 
 @Component({
   standalone: true,
   selector: 'app-contact',
-  imports: [RouterLink],
+  imports: [FormsModule, RouterLink],
   template: `
     <section class="contact">
       <div class="contact-hero">
@@ -41,13 +43,26 @@ import { I18nService } from '../../core/services/i18n.service';
             <h2>{{ t('contact.support') }}</h2>
             <p>{{ t('contact.support.text') }}</p>
             <div class="contact-methods">
-              <a href="mailto:maisondallapty@gmail.com"><span>{{ t('contact.email.label') }}</span><strong>maisondallapty&#64;gmail.com</strong></a>
-              <a href="tel:+50767870522"><span>{{ t('contact.phone.label') }}</span><strong>+507 6787-0522</strong></a>
-              <a href="https://wa.me/50767870522" target="_blank" rel="noopener noreferrer"><span>{{ t('contact.whatsapp.label') }}</span><strong>+507 6787-0522 ↗</strong></a>
+              @if(settings()?.email){<a [href]="'mailto:' + settings()!.email"><span>{{ t('contact.email.label') }}</span><strong>{{ settings()!.email }}</strong></a>}
+              @if(settings()?.whatsapp){<a [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer"><span>{{ t('contact.whatsapp.label') }}</span><strong>{{ settings()!.whatsapp }} ↗</strong></a>}
+              @if(!settings()?.email && !settings()?.whatsapp){<p class="contact-pending">Los canales de atención se publicarán cuando el atelier configure sus datos comerciales.</p>}
               <a href="https://www.instagram.com/maison_dallapty/" target="_blank" rel="noopener noreferrer"><span>{{ t('contact.instagram.label') }}</span><strong>&#64;maison_dallapty ↗</strong></a>
             </div>
           </article>
         </div>
+
+        <form class="contact-form" (ngSubmit)="submit()">
+          <span class="eyebrow">{{ t('contact.write') }}</span>
+          <h2>{{ t('contact.form.title') }}</h2>
+          <div class="contact-fields">
+            <label>Nombre<input name="name" [(ngModel)]="form.name" required minlength="2" maxlength="80"></label>
+            <label>Correo<input name="email" type="email" [(ngModel)]="form.email" required maxlength="120"></label>
+            <label class="full">Mensaje<textarea name="message" [(ngModel)]="form.message" required minlength="10" maxlength="2000" rows="5"></textarea></label>
+          </div>
+          <button class="contact-link" type="submit" [disabled]="saving()">{{ saving() ? 'Enviando…' : t('contact.send') }}</button>
+          @if(error()){<p class="form-error" role="alert">{{error()}}</p>}
+          @if(success()){<p class="form-success" role="status">{{success()}}</p>}
+        </form>
 
         <a class="privacy-card" href="#privacy">
           <span class="privacy-icon" aria-hidden="true">✳</span>
@@ -95,6 +110,17 @@ import { I18nService } from '../../core/services/i18n.service';
     .contact-methods a span{color:var(--muted,#a9a194);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
     .contact-methods a strong{overflow-wrap:anywhere;color:var(--gold,#d9b86a);font-size:13px;font-weight:500}
     .contact-methods a:hover strong{text-decoration:underline;text-underline-offset:4px}
+    .contact-pending{grid-column:1/-1;color:var(--muted,#a9a194);font-size:12px;line-height:1.6}
+    .contact-form{max-width:760px;margin:58px auto 0;padding:30px;border:1px solid var(--line,rgba(217,184,106,.28));background:var(--surface,#0a1019)}
+    .contact-form>.eyebrow{color:var(--gold,#d9b86a)}
+    .contact-form h2{margin:12px 0 24px;font:500 32px var(--font-editorial)}
+    .contact-fields{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .contact-fields label{display:grid;gap:8px;color:var(--muted,#a9a194);font-size:12px}
+    .contact-fields .full{grid-column:1/-1}
+    .contact-fields input,.contact-fields textarea{width:100%;padding:12px;border:1px solid var(--line,rgba(217,184,106,.28));background:var(--bg-2,#080c14);color:var(--text,#f4efe6);font:inherit}
+    .contact-form button{border:0;background:transparent;cursor:pointer}
+    .contact-form button:disabled{opacity:.6;cursor:wait}
+    .form-error{color:#d9867d;font-size:12px}.form-success{color:var(--gold,#d9b86a);font-size:12px}
     .privacy-card{display:flex;align-items:center;gap:18px;margin-top:18px;padding:20px 24px;border:1px solid var(--line,rgba(217,184,106,.28));background:var(--surface,#0a1019);transition:border-color .2s}
     .privacy-card:hover{border-color:var(--gold,#d9b86a)}
     .privacy-icon{font-size:26px;color:var(--gold,#d9b86a)}
@@ -106,11 +132,46 @@ import { I18nService } from '../../core/services/i18n.service';
     .privacy .eyebrow{color:var(--gold,#d9b86a)}
     .privacy h2{margin:14px 0;font:500 32px var(--font-editorial)}
     .privacy p{margin:0;color:var(--muted,#a9a194);font-size:13px;line-height:1.9}
-    @media(max-width:700px){.contact-hero{min-height:350px;padding:55px 24px}.hero-mark{right:1%;font-size:260px}.hero-caption{font-size:8px}.contact-content{padding-block:45px 65px}.section-heading{align-items:flex-start;flex-direction:column}.contact-grid{grid-template-columns:1fr}.contact-card{min-height:260px}.privacy-card{align-items:flex-start;padding:18px}.privacy-card small{font-size:11px}}
+    @media(max-width:700px){.contact-hero{min-height:350px;padding:55px 24px}.hero-mark{right:1%;font-size:260px}.hero-caption{font-size:8px}.contact-content{padding-block:45px 65px}.section-heading{align-items:flex-start;flex-direction:column}.contact-grid{grid-template-columns:1fr}.contact-card{min-height:260px}.contact-form{padding:22px}.contact-fields{grid-template-columns:1fr}.contact-fields .full{grid-column:auto}.privacy-card{align-items:flex-start;padding:18px}.privacy-card small{font-size:11px}}
     @media(max-width:420px){.contact-methods{grid-template-columns:1fr}}
   `]
 })
 export class ContactComponent {
   private readonly tr = inject(I18nService);
+  private readonly api = inject(ApiService);
+  readonly settings = signal<PublicSettings | null>(null);
+  readonly error = signal('');
+  readonly success = signal('');
+  readonly saving = signal(false);
+  readonly form = { name: '', email: '', message: '' };
+
+  constructor() {
+    void this.api.getPublicSettings().then(
+      settings => this.settings.set(settings),
+      () => this.error.set('No se pudo cargar la configuración de contacto.')
+    );
+  }
+
   t = (key: string) => this.tr.t(key);
+  whatsappUrl(): string {
+    const digits = this.settings()?.whatsapp?.replace(/\D/g, '');
+    return digits ? `https://wa.me/${digits}` : '#';
+  }
+
+  async submit(): Promise<void> {
+    this.error.set('');
+    this.success.set('');
+    this.saving.set(true);
+    try {
+      await this.api.createInquiry(this.form);
+      this.success.set('Tu consulta quedó registrada. El atelier la revisará desde el panel de administración.');
+      this.form.name = '';
+      this.form.email = '';
+      this.form.message = '';
+    } catch (error) {
+      this.error.set(this.api.errorMessage(error, 'No se pudo guardar la consulta. Inténtalo de nuevo.'));
+    } finally {
+      this.saving.set(false);
+    }
+  }
 }

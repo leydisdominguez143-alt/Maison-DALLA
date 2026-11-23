@@ -41,8 +41,8 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
-            "production": {"buildTarget": "maison-dalla:build:production"},
-            "development": {"buildTarget": "maison-dalla:build:development"}
+            "production": {"buildTarget": "maison-dalla:build:production", "proxyConfig": "proxy.conf.json"},
+            "development": {"buildTarget": "maison-dalla:build:development", "proxyConfig": "proxy.conf.json"}
           },
           "defaultConfiguration": "development"
         }

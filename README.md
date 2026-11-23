@@ -1,12 +1,26 @@
 # Maison DALLA — Atelier Digital
 
-Sitio frontend para una experiencia de e-commerce de moda de diseñador con Angular standalone, Signals y Three.js.
+Tienda Angular con backend Express y persistencia en SQL Server. La aplicación
+permite guardar pedidos, solicitudes de cita y consultas; los pagos siguen
+siendo manuales y no se procesan en línea.
 
 ## Requisitos
 - Node.js LTS compatible con Angular 18
 - npm
 
-## Instalar y ejecutar
+## Instalar y ejecutar en local
+
+Configura primero SQL Server y `server/.env` según
+[server/README.md](./server/README.md). Inicia la API desde una terminal:
+
+```powershell
+cd server
+npm install
+npm run dev
+```
+
+En otra terminal, desde la raíz:
+
 ```bash
 npm install
 npm start
@@ -22,10 +36,11 @@ npm run build
 - `/` — Inicio editorial
 - `/catalogo` — Catálogo con categorías, búsqueda y carrito
 - `/atelier` — Probador 3D, medidas, color y selección de anatomía
-- `/bolsa` — Carrito, descuento demo e ITBMS ilustrativo
-- `/citas` — Formulario de solicitud de cita (demo)
-- `/quienes-somos` — Filosofía, historia y valores de Maison DALLA\n- `/contacto` — Contacto y nota de privacidad
-- `/admin` — CRUD local de demostración
+- `/bolsa` — Carrito y registro de pedidos con pago manual pendiente
+- `/citas` — Solicitud de cita guardada en SQL Server
+- `/quienes-somos` — Filosofía, historia y valores de Maison DALLA
+- `/contacto` — Contacto y nota de privacidad
+- `/admin` — Panel autenticado para catálogo, pedidos, citas y consultas
 
 ## Estructura
 ```text
@@ -56,28 +71,45 @@ public/assets/
 - Servicios reactivos con Signals para carrito, productos, medidas y navegación.
 - Interfaz global con modo oscuro/claro, preferencia guardada y paleta adaptable en todas las rutas.
 - Controles globales de accesibilidad y traducciones ES/EN/PT para la navegación, páginas y productos de muestra.
-- Catálogo de demostración con búsqueda, categorías y productos de muestra.
-- Carrito reactivo con subtotal, código demo `DALLA10`, descuento e ITBMS calculado al 7%.
+- Catálogo con búsqueda y categorías cargado desde la API/SQL Server.
+- Carrito reactivo con código de promoción validado también por el servidor, registro/inicio de sesión de clientes y pedidos persistidos en SQL Server.
 - Probador Three.js con controles de cámara, maniquí geométrico, color y proporciones ilustrativas.
-- CRUD de catálogo solo en memoria para mostrar la interfaz administrativa.
+- Panel de administración con acceso verificado por la API; catálogo, pedidos,
+  citas, consultas y textos multilingües de la página Nosotros se gestionan
+  desde SQL Server.
+- La página Nosotros permite reemplazar sus imágenes principales y agregar
+  retratos de los cuatro integrantes desde el panel; las imágenes se optimizan
+  a WebP antes de publicarse.
+- Checkout con formas de pago de coordinación manual. La aplicación no cobra y
+  no debe marcarse un pago confirmado hasta verificarlo fuera de línea.
 
-## Importante antes de producción
-Este proyecto es una experiencia frontend funcional, no un sistema comercial listo para cobrar:
-- Los productos y precios son datos de ejemplo. Algunas imágenes se cargan desde URLs externas de Unsplash; sustitúyelas por fotografías propias/licenciadas.
+## API y base de datos
+El backend Express de `server/` se conecta a SQL Server, inicializa sus tablas
+y ofrece API para catálogo, usuarios, pedidos, citas y administración. La
+tienda carga el catálogo desde la API; el panel usa la autenticación del
+servidor para administrar productos, y las citas y pedidos se guardan en la
+base de datos. Consulta [server/README.md](./server/README.md) para iniciar API
+y frontend en desarrollo. El checkout guarda pedidos, pero no procesa pagos.
+
+## Antes de publicar comercialmente
+- El catálogo actual se conserva mientras se prepara el definitivo. Revisa los
+  productos, precios y derechos de uso de imágenes (algunas imágenes pueden
+  provenir de Unsplash).
 - `public/assets/models/mannequin-female.glb` es opcional y no viene incluido. Si lo agregas, el visor intentará cargarlo; si no existe, utiliza el maniquí geométrico.
 - El maniquí es estilizado; no constituye simulación de ajuste ni predicción antropométrica validada. Las tallas son ilustrativas.
-- El estado de los Signals y el CRUD administrativo se pierden al recargar; aún no hay backend ni base de datos.
-- El checkout no procesa pagos. Para Yappy y tarjetas, integra proveedores oficiales mediante un backend y verifica los pagos con webhooks.
-- No publiques `/admin` sin autenticación, autorización del lado servidor y controles de acceso a datos.
-- Valida con asesoría fiscal el ITBMS aplicable y las reglas de descuentos antes de vender.
-- Añade pruebas unitarias/e2e, manejo de errores, accesibilidad y revisión de seguridad antes de producción.
+- Los clientes no proporcionan teléfono ni ciudad; esos campos aparecen vacíos en el panel hasta agregarlos al registro.
+- Los pedidos quedan pendientes, sin pasarela de pago ni notificaciones automáticas de correo. Yappy/transferencia se coordinan manualmente.
+- Configura correo, WhatsApp e instrucciones de pago reales en `server/.env`; los valores vacíos no muestran datos inventados.
+- Revisa la política de privacidad, la retención de datos y el ITBMS con asesoría apropiada antes de recopilar datos o vender.
+- La instancia SQL Server local solo es accesible desde su red; no está desplegada en Azure ni es una base pública de producción.
+- Antes de publicar, aprovisiona Azure y SQL Server remoto, configura HTTPS, CORS y secretos en el servicio de alojamiento, y ejecuta pruebas de producción.
 
-## Próximos pasos sugeridos
-1. Conectar API y base de datos para catálogo, usuarios, medidas, citas y pedidos.
-2. Crear modelos GLB optimizados y preparados para deformaciones (morph targets o rig).
-3. Conectar medidas con morph targets reales y evaluar simulación de prendas.
-4. Integrar pagos mediante backend, checkout alojado/tokenizado y webhooks verificados.
-5. Incorporar autenticación, roles, políticas de privacidad y pruebas.
+## Pendiente
+1. Reemplazar el catálogo provisional por el catálogo final, sus precios e imágenes.
+2. Confirmar y configurar los datos comerciales reales en `server/.env`.
+3. Publicar API y frontend en Azure y conectar una instancia SQL Server remota.
+4. Si se desea cobrar en línea, integrar un proveedor oficial con verificación de pagos.
+5. Completar revisión legal de privacidad/fiscalidad y pruebas antes del lanzamiento.
 
 ## Actualización UX
 - Añadida la página `/quienes-somos`.

@@ -2,21 +2,19 @@ import { Component, HostListener, computed, inject, signal } from '@angular/core
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Product, ProductCategory, ProductColor } from '../../core/models/product.model';
-import { AdminDataService, Order, OrderStatus, STATUSES, orderTotal } from './admin-data.service';
+import { AdminDataService, Appointment, Inquiry, Order, OrderStatus, STATUSES, orderTotal } from './admin-data.service';
 import { ProductService } from '../../core/services/product.service';
+import { AboutContent, ApiService } from '../../core/services/api.service';
+import { Lang } from '../../core/services/i18n.service';
+import { ABOUT_DEFAULT_IMAGES, AboutImageKey, aboutTextFields } from '../about.component';
 
-type Section = 'dashboard' | 'productos' | 'ventas' | 'clientes' | 'reportes';
+type Section = 'dashboard' | 'productos' | 'ventas' | 'citas' | 'consultas' | 'nosotros' | 'clientes' | 'reportes';
 interface Draft { id: number | null; name: string; price: number; category: ProductCategory; image: string; backImage: string; description: string; madeToMeasure: boolean; featured: boolean; sizes: string[]; colors: ProductColor[]; }
-
-// ---- ACCESO DE DEMOSTRACIÓN ------------------------------------------------------------------
-// Esto NO es seguridad real: cualquiera con las herramientas del navegador puede saltárselo.
-// La protección real (usuarios, contraseñas cifradas y roles) se hace en el servidor.
-const DEMO_USER = 'admin';
-const DEMO_PASS = 'dalla2026';
-const SESSION_KEY = 'dalla-admin-session';
 
 const NAV: { id: Section; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' }, { id: 'productos', label: 'Productos' }, { id: 'ventas', label: 'Ventas' },
+  { id: 'citas', label: 'Citas' }, { id: 'consultas', label: 'Consultas' },
+  { id: 'nosotros', label: 'Nosotros' },
   { id: 'clientes', label: 'Clientes' }, { id: 'reportes', label: 'Reportes' }
 ];
 const CATEGORIES: ProductCategory[] = ['Vestidos de noche', 'Blusas', 'Vestidos de XV', 'Camisas', 'Trajes Panameños'];
@@ -37,13 +35,13 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
             <p class="brand-mini"><span>Maison</span> DALLA</p>
             <h1>Acceso al panel</h1>
             <p class="hint">Sistema de gestión comercial</p>
-            <label for="u">Usuario</label>
-            <input id="u" name="u" [(ngModel)]="loginUser" autocomplete="username" required>
+            <label for="u">Correo del administrador</label>
+            <input id="u" name="u" type="email" [(ngModel)]="loginUser" autocomplete="username" required>
             <label for="p">Contraseña</label>
             <input id="p" name="p" type="password" [(ngModel)]="loginPass" autocomplete="current-password" required>
             @if (loginError()) { <p class="err" role="alert">{{ loginError() }}</p> }
             <button class="btn primary block" type="submit">Entrar</button>
-            <p class="demo-note">Acceso de demostración · usuario <b>admin</b> · contraseña <b>dalla2026</b>.<br>La protección real requiere un servidor.</p>
+            <p class="admin-note">Inicia sesión con el correo y la contraseña de administrador configurados en el servidor.</p>
             <a class="back" routerLink="/">← Volver a la tienda</a>
           </form>
         </main>
@@ -59,9 +57,10 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
             <div class="user"><span>Hola, Administración</span><a routerLink="/" class="shop">Ver tienda</a><button type="button" class="btn primary sm" (click)="logout()">Salir</button></div>
           </div>
         </header>
-        <p class="banner">Modo demostración · los productos, ventas y clientes se guardan en este navegador; todavía no se sincronizan con un servidor.</p>
+        <p class="banner">Los productos, pedidos, clientes, citas, consultas y textos de Nosotros se guardan en SQL Server.</p>
 
         <main class="content" id="admin-main">
+          @if(data.error()){<p class="err" role="alert">{{data.error()}} <button type="button" class="link" (click)="data.load()">Reintentar</button></p>}
           @switch (section()) {
             @case ('dashboard') {
               <h1>Panel de control</h1>
@@ -93,6 +92,45 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
                   </table></div>
                 </section>
               </div>
+            }
+
+            @case ('nosotros') {
+              <div class="head"><div><h1>Editar página Nosotros</h1><p class="sub">Los cambios se publican para todos los visitantes al guardarlos en SQL Server.</p></div><button type="button" class="btn ghost" (click)="loadAboutContent()">Recargar</button></div>
+              <section class="card">
+                <div class="tools">
+                  <label for="about-language">Idioma</label>
+                  <select id="about-language" [value]="aboutLanguage()" (change)="changeAboutLanguage(val($event))">
+                    <option value="es">Español</option><option value="en">English</option><option value="pt">Português</option>
+                  </select>
+                  <input type="search" placeholder="Buscar texto…" aria-label="Buscar texto de Nosotros" [value]="aboutQuery()" (input)="aboutQuery.set(val($event))">
+                </div>
+                @if (aboutError()) { <p class="err" role="alert">{{ aboutError() }}</p> }
+                <div class="about-images">
+                  @for (image of aboutImages; track image.key) {
+                    <article class="about-image-card">
+                      <h2>{{ image.label }}</h2>
+                      <img [src]="aboutImagePreview(image.key)" [alt]="image.label">
+                      <label class="upload-btn btn ghost" [for]="'upload-' + image.key">Subir imagen</label>
+                      <input class="about-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" [id]="'upload-' + image.key" (change)="onAboutImageSelected($event, image.key)" [disabled]="imageProcessing() || aboutSaving()">
+                      <button type="button" class="btn ghost" (click)="restoreAboutImage(image.key)" [disabled]="imageProcessing() || aboutSaving()">Usar imagen original</button>
+                      <p class="upload-hint">JPG, PNG, WebP o GIF. Se convierte a WebP y se publica al guardar.</p>
+                    </article>
+                  }
+                </div>
+                @if (imageProcessing()) { <p class="upload-hint" role="status">Optimizando imagen…</p> }
+                <div class="about-fields">
+                  @for (field of shownAboutFields(); track field.key) {
+                    <label class="about-field">
+                      <span>{{ field.label }}</span>
+                      <textarea rows="3" maxlength="3000" [ngModel]="aboutDraft()[field.key]" [name]="field.key" (ngModelChange)="updateAboutField(field.key, $event)"></textarea>
+                    </label>
+                  } @empty { <p class="empty">No hay textos que coincidan con la búsqueda.</p> }
+                </div>
+                <div class="modal-actions">
+                  <button type="button" class="btn ghost" (click)="resetAboutLanguage()" [disabled]="aboutSaving()">Restaurar idioma original</button>
+                  <button type="button" class="btn primary" (click)="saveAboutContent()" [disabled]="aboutSaving()">{{ aboutSaving() ? 'Guardando…' : 'Guardar y publicar' }}</button>
+                </div>
+              </section>
             }
 
             @case ('productos') {
@@ -143,12 +181,12 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
                 </select>
               </div>
               <section class="card flush"><div class="scroll"><table>
-                <thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Detalle</th><th class="num">Total</th><th>Estado</th></tr></thead>
+                <thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Detalle</th><th>Total y pago</th><th>Estado del pedido (confirma pago solo al verificarlo)</th></tr></thead>
                 <tbody>
                   @for (o of shownSales(); track o.id) {
                     <tr>
                       <td><b>{{ o.id }}</b></td><td>{{ fmtDate(o.date) }}</td><td>{{ customerName(o) }}</td>
-                      <td class="detail">{{ detail(o) }}</td><td class="num"><b>{{ money(total(o)) }}</b></td>
+                      <td class="detail">{{ detail(o) }}</td><td><b>{{ money(total(o)) }}</b><br><small>{{ paymentName(o.paymentMethod) }} · {{ o.paymentStatus === 'confirmado' ? 'Confirmado manualmente' : 'Pendiente' }}</small></td>
                       <td><select class="status" [attr.data-s]="o.status" [attr.aria-label]="'Estado del pedido ' + o.id" [value]="o.status" (change)="setStatus(o, val($event))">
                         @for (s of statuses; track s) { <option [value]="s" [selected]="s === o.status">{{ s }}</option> }
                       </select></td>
@@ -158,14 +196,38 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
               </table></div></section>
             }
 
+            @case ('citas') {
+              <div class="head"><div><h1>Citas</h1><p class="sub">{{ data.appointments().length }} solicitudes guardadas.</p></div><button type="button" class="btn ghost" (click)="data.load()">Actualizar</button></div>
+              <section class="card flush"><div class="scroll"><table>
+                <thead><tr><th>Cliente</th><th>Correo</th><th>Fecha preferida</th><th>Tipo</th><th>Detalles</th><th>Estado</th></tr></thead>
+                <tbody>
+                  @for (appointment of data.appointments(); track appointment.id) {
+                    <tr><td><b>{{ appointment.nombre }}</b></td><td><a [href]="'mailto:' + appointment.correo">{{ appointment.correo }}</a></td><td>{{ appointment.fecha_preferida }}</td><td>{{ appointment.tipo }}</td><td class="detail">{{ appointment.detalles || '—' }}</td><td><select class="status" [value]="appointment.estado" (change)="setAppointmentStatus(appointment, val($event))"><option value="nueva">Nueva</option><option value="confirmada">Confirmada</option><option value="cancelada">Cancelada</option></select></td></tr>
+                  } @empty { <tr><td colspan="6" class="empty">No hay citas registradas.</td></tr> }
+                </tbody>
+              </table></div></section>
+            }
+
+            @case ('consultas') {
+              <div class="head"><div><h1>Consultas</h1><p class="sub">{{ data.inquiries().length }} mensajes guardados; no se envía correo automáticamente.</p></div><button type="button" class="btn ghost" (click)="data.load()">Actualizar</button></div>
+              <section class="card flush"><div class="scroll"><table>
+                <thead><tr><th>Cliente</th><th>Correo</th><th>Mensaje</th><th>Recibida</th><th>Estado</th></tr></thead>
+                <tbody>
+                  @for (inquiry of data.inquiries(); track inquiry.id) {
+                    <tr><td><b>{{ inquiry.nombre }}</b></td><td><a [href]="'mailto:' + inquiry.correo">{{ inquiry.correo }}</a></td><td class="detail">{{ inquiry.mensaje }}</td><td>{{ inquiry.creado_en }}</td><td><select class="status" [value]="inquiry.estado" (change)="setInquiryStatus(inquiry, val($event))"><option value="nueva">Nueva</option><option value="respondida">Respondida</option><option value="cerrada">Cerrada</option></select></td></tr>
+                  } @empty { <tr><td colspan="5" class="empty">No hay consultas registradas.</td></tr> }
+                </tbody>
+              </table></div></section>
+            }
+
             @case ('clientes') {
-              <div class="head"><div><h1>Clientes</h1><p class="sub">{{ data.customers().length }} clientes registrados.</p></div></div>
+              <div class="head"><div><h1>Clientes</h1><p class="sub">{{ data.customers().length }} clientes registrados.</p></div><button type="button" class="btn ghost" (click)="data.load()">Actualizar</button></div>
               <div class="tools"><input type="search" placeholder="Buscar por nombre o correo…" aria-label="Buscar cliente" [value]="cQuery()" (input)="cQuery.set(val($event))"></div>
               <section class="card flush"><div class="scroll"><table>
                 <thead><tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Ciudad</th><th class="num">Pedidos</th><th class="num">Total comprado</th></tr></thead>
                 <tbody>
                   @for (c of shownCustomers(); track c.id) {
-                    <tr><td><b>{{ c.name }}</b></td><td>{{ c.email }}</td><td>{{ c.phone }}</td><td>{{ c.city }}</td><td class="num">{{ c.orders }}</td><td class="num"><b>{{ money(c.spent) }}</b></td></tr>
+                    <tr><td><b>{{ c.name }}</b></td><td>{{ c.email }}</td><td>{{ c.phone || '—' }}</td><td>{{ c.city || '—' }}</td><td class="num">{{ c.orders }}</td><td class="num"><b>{{ money(c.spent) }}</b></td></tr>
                   } @empty { <tr><td colspan="6" class="empty">No hay clientes con ese filtro.</td></tr> }
                 </tbody>
               </table></div></section>
@@ -203,7 +265,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
                   @for (s of byStatus(); track s.label) { <div><span class="pill" [attr.data-s]="s.label">{{ s.label }}</span><strong>{{ s.count }}</strong></div> }
                 </div>
               </section>
-              <p class="reset"><button type="button" class="link" (click)="data.resetDemo()">Restablecer los datos de ejemplo</button></p>
+              <p class="reset"><button type="button" class="link" (click)="data.load()">Actualizar reportes desde SQL Server</button></p>
             }
           }
         </main>
@@ -295,7 +357,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
     .login-card label{display:block;margin:12px 0 4px;font-size:12px;font-weight:600}
     .login-card input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
     .login-card .btn{margin-top:18px}
-    .demo-note{margin:16px 0 0;padding:10px 12px;background:#faf3df;border:1px solid #ead9a3;border-radius:8px;font-size:12px;color:#6f5a1c}
+    .admin-note{margin:16px 0 0;padding:10px 12px;background:#faf3df;border:1px solid #ead9a3;border-radius:8px;font-size:12px;color:#6f5a1c}
     .back{display:block;margin-top:14px;text-align:center;color:var(--muted);font-size:12px;text-decoration:none}
     .err{margin:10px 0 0;color:var(--red);font-size:13px}
 
@@ -360,6 +422,14 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
     .tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
     .tools input,.tools select{padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;min-width:220px}
     .tools input{flex:1;max-width:380px}
+    .about-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .about-field{display:grid;gap:6px;color:var(--muted);font-size:12px;font-weight:600}
+    .about-field textarea{width:100%;min-height:84px;resize:vertical;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-weight:400}
+    .about-images{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px}
+    .about-image-card{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:10px}
+    .about-image-card img{width:100%;height:220px;object-fit:cover;border-radius:8px}
+    .about-file-input{display:none}
+    .upload-hint{margin:0;color:var(--muted);font-size:12px}
 
     /* productos */
     .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
@@ -399,7 +469,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       .brand{order:1;padding:10px 0}.user{order:2;margin-left:auto;border:0;padding:0}.user .shop,.user span{display:none}
       nav{order:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;min-width:0;margin:0;overflow:visible}
       nav button{padding:12px 6px;white-space:normal}
-      .content{padding:22px 16px 60px}.grid2{grid-template-columns:1fr}
+      .content{padding:22px 16px 60px}.grid2,.about-fields,.about-images{grid-template-columns:1fr}
     }
     @media(max-width:480px){
       .stats{grid-template-columns:minmax(0,1fr)}
@@ -413,6 +483,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   `]
 })
 export class AdminComponent {
+  private readonly api = inject(ApiService);
   readonly products = inject(ProductService);
   readonly data = inject(AdminDataService);
 
@@ -421,7 +492,7 @@ export class AdminComponent {
   readonly sizes = SIZES;
   readonly statuses = STATUSES;
 
-  readonly logged = signal(this.readSession());
+  readonly logged = signal(!!this.api.getToken());
   readonly section = signal<Section>('dashboard');
   loginUser = '';
   loginPass = '';
@@ -432,6 +503,28 @@ export class AdminComponent {
   readonly sQuery = signal('');
   readonly sStatus = signal('');
   readonly cQuery = signal('');
+  readonly aboutLanguage = signal<Lang>('es');
+  readonly aboutQuery = signal('');
+  readonly aboutSavedContent = signal<AboutContent>({});
+  readonly aboutDraft = signal<AboutContent>({});
+  readonly aboutError = signal('');
+  readonly aboutSaving = signal(false);
+  readonly aboutImages: { key: AboutImageKey; label: string }[] = [
+    { key: 'about.image.hero', label: 'Imagen principal' },
+    { key: 'about.image.story', label: 'Imagen de nuestra historia' },
+    { key: 'about.image.team.0', label: 'Integrante 1' },
+    { key: 'about.image.team.1', label: 'Integrante 2' },
+    { key: 'about.image.team.2', label: 'Integrante 3' },
+    { key: 'about.image.team.3', label: 'Integrante 4' }
+  ];
+  readonly aboutFields = computed(() => aboutTextFields(this.aboutLanguage()).map(field => ({
+    ...field,
+    value: this.aboutSavedContent()[field.key] ?? field.value
+  })));
+  readonly shownAboutFields = computed(() => {
+    const query = this.aboutQuery().trim().toLowerCase();
+    return this.aboutFields().filter(field => !query || field.label.toLowerCase().includes(query) || field.value.toLowerCase().includes(query));
+  });
 
   readonly draft = signal<Draft | null>(null);
   readonly imageProcessing = signal(false);
@@ -439,6 +532,13 @@ export class AdminComponent {
   readonly formError = signal('');
   readonly toast = signal('');
   private toastTimer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    if (this.logged()) {
+      void this.data.load();
+      void this.loadAboutContent();
+    }
+  }
 
   // ---- datos calculados ----
   readonly activeOrders = computed(() => this.data.orders().filter(o => o.status !== 'Cancelado'));
@@ -455,7 +555,10 @@ export class AdminComponent {
   });
   readonly byCategory = computed(() => {
     const m = new Map<string, number>();
-    for (const o of this.activeOrders()) for (const l of o.lines) m.set(l.category, (m.get(l.category) ?? 0) + l.unitPrice * l.quantity * 1.07);
+    for (const o of this.activeOrders()) for (const l of o.lines) {
+      const factor = o.subtotal ? o.total / o.subtotal : 0;
+      m.set(l.category, (m.get(l.category) ?? 0) + l.unitPrice * l.quantity * factor);
+    }
     const rows = [...m.entries()].map(([label, total]) => ({ label, total })).sort((a, b) => b.total - a.total);
     const max = Math.max(1, ...rows.map(r => r.total));
     return rows.map(r => ({ ...r, pct: (r.total / max) * 100 }));
@@ -464,7 +567,8 @@ export class AdminComponent {
     const m = new Map<string, { units: number; total: number }>();
     for (const o of this.activeOrders()) for (const l of o.lines) {
       const cur = m.get(l.name) ?? { units: 0, total: 0 };
-      m.set(l.name, { units: cur.units + l.quantity, total: cur.total + l.unitPrice * l.quantity * 1.07 });
+      const factor = o.subtotal ? o.total / o.subtotal : 0;
+      m.set(l.name, { units: cur.units + l.quantity, total: cur.total + l.unitPrice * l.quantity * factor });
     }
     return [...m.entries()].map(([name, v]) => ({ name, ...v })).sort((a, b) => b.units - a.units || b.total - a.total).slice(0, 5);
   });
@@ -497,17 +601,134 @@ export class AdminComponent {
   detail(o: Order): string { const [first, ...rest] = o.lines; return `${first.quantity}× ${first.name}${rest.length ? ` y ${rest.length} más` : ''}`; }
   val(e: Event): string { return (e.target as HTMLInputElement | HTMLSelectElement).value; }
   imgError(e: Event): void { const i = e.target as HTMLImageElement; if (i.src !== NO_IMG) i.src = NO_IMG; }
-  go(s: Section): void { this.section.set(s); }
-
-  // ---- acceso (demostración) ----
-  login(): void {
-    if (this.loginUser.trim() === DEMO_USER && this.loginPass === DEMO_PASS) {
-      try { sessionStorage.setItem(SESSION_KEY, '1'); } catch { /* sin almacenamiento */ }
-      this.loginError.set(''); this.loginPass = ''; this.logged.set(true);
-    } else { this.loginError.set('Usuario o contraseña incorrectos.'); }
+  go(section: Section): void {
+    this.section.set(section);
+    if (['ventas', 'citas', 'consultas', 'clientes', 'reportes'].includes(section)) void this.data.load();
+    if (section === 'productos') void this.products.refresh();
   }
-  logout(): void { try { sessionStorage.removeItem(SESSION_KEY); } catch { /* nada */ } this.logged.set(false); this.section.set('dashboard'); }
-  private readSession(): boolean { try { return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SESSION_KEY) === '1'; } catch { return false; } }
+
+  async login(): Promise<void> {
+    this.loginError.set('');
+    try {
+      const response = await this.api.login(this.loginUser, this.loginPass);
+      if (response.user.role !== 'admin') {
+        this.loginError.set('Esta cuenta no tiene permisos de administrador.');
+        return;
+      }
+      this.api.setToken(response.token);
+      this.loginPass = '';
+      this.logged.set(true);
+      void this.data.load();
+      void this.loadAboutContent();
+    } catch (error) {
+      this.loginError.set(this.api.errorMessage(error, 'No se pudo iniciar sesión. Verifica que la API esté activa e inténtalo otra vez.'));
+    }
+  }
+  logout(): void { this.api.clearToken(); this.logged.set(false); this.section.set('dashboard'); }
+
+  async loadAboutContent(): Promise<void> {
+    this.aboutError.set('');
+    try {
+      const content = await this.api.getAboutContent();
+      this.aboutSavedContent.set(content);
+      this.resetAboutDraft();
+    } catch (error) {
+      this.aboutError.set(this.api.errorMessage(error, 'No se pudieron cargar los textos de Nosotros.'));
+    }
+  }
+
+  changeAboutLanguage(value: string): void {
+    if (value !== 'es' && value !== 'en' && value !== 'pt') return;
+    this.aboutLanguage.set(value);
+    this.resetAboutDraft();
+  }
+
+  updateAboutField(key: string, value: string): void {
+    this.aboutDraft.update(draft => ({ ...draft, [key]: value }));
+  }
+
+  async saveAboutContent(): Promise<void> {
+    this.aboutSaving.set(true);
+    this.aboutError.set('');
+    const content = { ...this.aboutSavedContent(), ...this.aboutDraft() };
+    for (const key of this.aboutImages.map(image => image.key)) {
+      if (!content[key]) delete content[key];
+    }
+    try {
+      await this.api.saveAboutContent(content);
+      this.aboutSavedContent.set(content);
+      this.resetAboutDraft();
+      this.notify('La página Nosotros se guardó y publicó.');
+    } catch (error) {
+      this.aboutError.set(this.api.errorMessage(error, 'No se pudieron guardar los textos de Nosotros.'));
+    } finally {
+      this.aboutSaving.set(false);
+    }
+  }
+
+  async resetAboutLanguage(): Promise<void> {
+    const suffix = `.${this.aboutLanguage()}`;
+    const content = Object.fromEntries(Object.entries(this.aboutSavedContent()).filter(([key]) => !key.endsWith(suffix)));
+    this.aboutSaving.set(true);
+    this.aboutError.set('');
+    try {
+      await this.api.saveAboutContent(content);
+      this.aboutSavedContent.set(content);
+      this.resetAboutDraft();
+      this.notify('Se restauraron los textos originales de este idioma.');
+    } catch (error) {
+      this.aboutError.set(this.api.errorMessage(error, 'No se pudieron restaurar los textos.'));
+    } finally {
+      this.aboutSaving.set(false);
+    }
+  }
+
+  private resetAboutDraft(): void {
+    const fields = aboutTextFields(this.aboutLanguage());
+    this.aboutDraft.set(Object.fromEntries(fields.map(field => [
+      field.key,
+      this.aboutSavedContent()[field.key] ?? field.value
+    ])));
+  }
+
+  aboutImagePreview(key: AboutImageKey): string {
+    const pending = this.aboutDraft()[key];
+    if (pending !== undefined) return pending || ABOUT_DEFAULT_IMAGES[key] || '';
+    return this.aboutSavedContent()[key] || ABOUT_DEFAULT_IMAGES[key] || '';
+  }
+
+  restoreAboutImage(key: AboutImageKey): void {
+    this.aboutDraft.update(draft => ({ ...draft, [key]: '' }));
+  }
+
+  async onAboutImageSelected(event: Event, key: AboutImageKey): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.aboutError.set('');
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      this.aboutError.set('Elige una imagen JPG, PNG, WebP o GIF.');
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      this.aboutError.set('La imagen debe pesar menos de 12 MB.');
+      return;
+    }
+    this.imageProcessing.set(true);
+    try {
+      const dataUrl = await this.optimizeImage(file);
+      if (dataUrl.length > 4 * 1024 * 1024) {
+        this.aboutError.set('La imagen optimizada supera el límite de almacenamiento. Prueba con otra imagen.');
+        return;
+      }
+      this.aboutDraft.update(draft => ({ ...draft, [key]: dataUrl }));
+    } catch {
+      this.aboutError.set('No se pudo procesar la imagen. Prueba con otro archivo.');
+    } finally {
+      this.imageProcessing.set(false);
+    }
+  }
 
   // ---- productos ----
   openEditor(p: Product | null): void {
@@ -578,22 +799,68 @@ export class AdminComponent {
   toggleSize(d: Draft, s: string): void { d.sizes = d.sizes.includes(s) ? d.sizes.filter(x => x !== s) : SIZES.filter(x => x === s || d.sizes.includes(x)); }
   addColor(d: Draft): void { d.colors = [...d.colors, { name: '', hex: '#c9a24b' }]; }
   removeColor(d: Draft, i: number): void { d.colors = d.colors.filter((_, k) => k !== i); }
-  saveDraft(): void {
+  async saveDraft(): Promise<void> {
     const d = this.draft(); if (!d) return;
     const name = d.name.trim(), price = Number(d.price);
     if (!name) { this.formError.set('El nombre es obligatorio.'); return; }
     if (!Number.isFinite(price) || price < 0) { this.formError.set('Escribe un precio válido (0 o más).'); return; }
     if (!d.sizes.length) { this.formError.set('Elige al menos una talla.'); return; }
-    const id = d.id ?? Math.max(0, ...this.products.products().map(p => p.id)) + 1;
     const colors = d.colors.filter(c => c.name.trim()).map(c => ({ name: c.name.trim(), hex: c.hex }));
-    this.products.save({ id, name, price, category: d.category, image: d.image.trim(), ...(d.backImage.trim() ? { backImage: d.backImage.trim() } : {}), description: d.description.trim(), madeToMeasure: d.madeToMeasure, featured: d.featured, sizes: d.sizes, colors: colors.length ? colors : [{ name: 'Negro', hex: '#101018' }] });
-    this.notify(d.id ? 'Producto actualizado.' : 'Producto creado.');
-    this.closeEditor();
+    try {
+      await this.products.save({ ...(d.id !== null ? { id: d.id } : {}), name, price, category: d.category, image: d.image.trim(), ...(d.backImage.trim() ? { backImage: d.backImage.trim() } : {}), description: d.description.trim(), madeToMeasure: d.madeToMeasure, featured: d.featured, sizes: d.sizes, colors: colors.length ? colors : [{ name: 'Negro', hex: '#101018' }] });
+      this.notify(d.id ? 'Producto actualizado en SQL Server.' : 'Producto guardado en SQL Server.');
+      this.closeEditor();
+    } catch (error) {
+      this.formError.set(this.api.errorMessage(error, 'No se pudo guardar el producto. Verifica la conexión y tus permisos.'));
+    }
   }
-  confirmDelete(): void { const p = this.toDelete(); if (!p) return; this.products.delete(p.id); this.toDelete.set(null); this.notify('Producto eliminado.'); }
+  async confirmDelete(): Promise<void> {
+    const product = this.toDelete();
+    if (!product) return;
+    try {
+      await this.products.delete(product.id);
+      this.toDelete.set(null);
+      this.notify('Producto eliminado de SQL Server.');
+    } catch (error) {
+      this.notify(this.api.errorMessage(error, 'No se pudo eliminar el producto.'));
+    }
+  }
 
   // ---- ventas ----
-  setStatus(o: Order, value: string): void { this.data.setStatus(o.id, value as OrderStatus); this.notify(`Pedido ${o.id}: ${value}.`); }
+  async setStatus(order: Order, value: string): Promise<void> {
+    const status = this.statuses.find(candidate => candidate === value);
+    if (!status) return;
+    try {
+      await this.data.setStatus(order.id, status);
+      this.notify(`Pedido ${order.id}: ${status}.`);
+    } catch (error) {
+      this.notify(this.api.errorMessage(error, 'No se pudo actualizar el pedido.'));
+      void this.data.load();
+    }
+  }
+  paymentName(method: string): string {
+    return ({ transferencia: 'Transferencia', yappy: 'Yappy', coordinar: 'Coordinar' } as Record<string, string>)[method] ?? 'No especificado';
+  }
+  async setAppointmentStatus(appointment: Appointment, value: string): Promise<void> {
+    if (!['nueva', 'confirmada', 'cancelada'].includes(value)) return;
+    try {
+      await this.data.setAppointmentStatus(appointment.id, value);
+      this.notify(`Cita #${appointment.id} actualizada.`);
+    } catch (error) {
+      this.notify(this.api.errorMessage(error, 'No se pudo actualizar la cita.'));
+      void this.data.load();
+    }
+  }
+  async setInquiryStatus(inquiry: Inquiry, value: string): Promise<void> {
+    if (!['nueva', 'respondida', 'cerrada'].includes(value)) return;
+    try {
+      await this.data.setInquiryStatus(inquiry.id, value);
+      this.notify(`Consulta #${inquiry.id} actualizada.`);
+    } catch (error) {
+      this.notify(this.api.errorMessage(error, 'No se pudo actualizar la consulta.'));
+      void this.data.load();
+    }
+  }
   exportSales(): void {
     const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
     const rows = [['Pedido', 'Fecha', 'Cliente', 'Detalle', 'Total (B/.)', 'Estado'], ...this.shownSales().map(o => [o.id, o.date, this.customerName(o), o.lines.map(l => `${l.quantity}x ${l.name} (${l.size})`).join(' | '), orderTotal(o).toFixed(2), o.status])];
