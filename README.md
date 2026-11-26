@@ -40,7 +40,7 @@ npm run build
 - `/citas` — Solicitud de cita guardada en SQL Server
 - `/quienes-somos` — Filosofía, historia y valores de Maison DALLA
 - `/contacto` — Contacto y nota de privacidad
-- `/admin` — Panel autenticado para catálogo, pedidos, citas y consultas
+- `/admin` — Panel autenticado para catálogo, contenido, datos comerciales, pedidos y clientes
 
 ## Estructura
 ```text
@@ -75,21 +75,24 @@ public/assets/
 - Carrito reactivo con código de promoción validado también por el servidor, registro/inicio de sesión de clientes y pedidos persistidos en SQL Server.
 - Probador Three.js con controles de cámara, maniquí geométrico, color y proporciones ilustrativas.
 - Panel de administración con acceso verificado por la API; catálogo, pedidos,
-  citas, consultas y textos multilingües de la página Nosotros se gestionan
-  desde SQL Server.
+  citas, consultas, textos multilingües de todo el sitio, imagen principal y
+  datos comerciales se gestionan desde SQL Server.
 - La página Nosotros permite reemplazar sus imágenes principales y agregar
   retratos de los cuatro integrantes desde el panel; las imágenes se optimizan
   a WebP antes de publicarse.
+- Los textos editables se pueden cambiar por página e idioma (ES/EN/PT) y
+  publicar para todos los visitantes. También se administran desde el panel el
+  correo, WhatsApp, Instagram y las instrucciones de pago.
 - Checkout con formas de pago de coordinación manual. La aplicación no cobra y
   no debe marcarse un pago confirmado hasta verificarlo fuera de línea.
 
 ## API y base de datos
 El backend Express de `server/` se conecta a SQL Server, inicializa sus tablas
 y ofrece API para catálogo, usuarios, pedidos, citas y administración. La
-tienda carga el catálogo desde la API; el panel usa la autenticación del
-servidor para administrar productos, y las citas y pedidos se guardan en la
-base de datos. Consulta [server/README.md](./server/README.md) para iniciar API
-y frontend en desarrollo. El checkout guarda pedidos, pero no procesa pagos.
+tienda carga catálogo, textos publicados e imagen principal desde la API; las
+opciones de administración requieren una cuenta autorizada. Consulta
+[server/README.md](./server/README.md) para iniciar API y frontend en desarrollo.
+El checkout guarda pedidos, pero no procesa pagos.
 
 ## Antes de publicar comercialmente
 - El catálogo actual se conserva mientras se prepara el definitivo. Revisa los
@@ -99,7 +102,9 @@ y frontend en desarrollo. El checkout guarda pedidos, pero no procesa pagos.
 - El maniquí es estilizado; no constituye simulación de ajuste ni predicción antropométrica validada. Las tallas son ilustrativas.
 - Los clientes no proporcionan teléfono ni ciudad; esos campos aparecen vacíos en el panel hasta agregarlos al registro.
 - Los pedidos quedan pendientes, sin pasarela de pago ni notificaciones automáticas de correo. Yappy/transferencia se coordinan manualmente.
-- Configura correo, WhatsApp e instrucciones de pago reales en `server/.env`; los valores vacíos no muestran datos inventados.
+- Configura correo, WhatsApp, Instagram e instrucciones de pago reales en
+  `server/.env` o desde la sección «Negocio» del panel; los valores vacíos no
+  muestran datos comerciales inventados.
 - Revisa la política de privacidad, la retención de datos y el ITBMS con asesoría apropiada antes de recopilar datos o vender.
 - La instancia SQL Server local solo es accesible desde su red; no está desplegada en Azure ni es una base pública de producción.
 - Antes de publicar, aprovisiona Azure y SQL Server remoto, configura HTTPS, CORS y secretos en el servicio de alojamiento, y ejecuta pruebas de producción.
@@ -116,7 +121,10 @@ y frontend en desarrollo. El checkout guarda pedidos, pero no procesa pagos.
 - Añadidos controles globales de idioma (ES/EN/PT), tema claro/oscuro y accesibilidad (texto grande, contraste, subrayado de enlaces, reducción de animaciones, lectura en voz alta y otras opciones).
 - El idioma seleccionado actualiza la navegación, textos de las páginas, formularios, productos de muestra y el atributo `lang` del documento.
 - El modo claro y las preferencias de accesibilidad se aplican globalmente y se conservan entre visitas.
-- En `/admin`, la sección «Cambiar textos de las páginas» permite editar el contenido por página e idioma sin mostrar claves ni tocar código; los cambios se guardan en el navegador actual y se pueden restaurar por página.
+- En `/admin`, «Contenido» permite editar y publicar textos por página e idioma,
+  además de la imagen principal; «Negocio» permite actualizar los canales e
+  instrucciones comerciales. Los cambios se guardan en SQL Server y se
+  comparten con todos los visitantes.
 - Integrado el canvas Three.js dentro del escenario del atelier, con rotación mediante arrastre y zoom.
 - El visor utiliza un maniquí geométrico de demostración. Los controles alteran proporciones de manera ilustrativa; no predicen el ajuste real de una prenda. Para un avatar realista se requiere un modelo GLB preparado con rig/morph targets y prendas compatibles.
 - Los datos nuevos que se introduzcan manualmente en el panel de administración permanecen en el idioma en que fueron escritos.

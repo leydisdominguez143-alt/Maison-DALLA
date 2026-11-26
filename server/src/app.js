@@ -37,10 +37,23 @@ export function createApp() {
   app.use(express.json({ limit: '32mb' }));
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
-  app.get('/api/settings', (_req, res) => res.json({
-    email: process.env.BUSINESS_EMAIL || null,
-    whatsapp: process.env.BUSINESS_WHATSAPP || null,
-    paymentInstructions: process.env.PAYMENT_INSTRUCTIONS || null
+  app.get('/api/settings', asyncHandler(async (_req, res) => {
+    const row = await db.get('SELECT contenido FROM dbo.contenido_sitio WHERE clave = ?', ['business-settings']);
+    const saved = row ? JSON.parse(row.contenido) : {};
+    res.json({
+      email: saved.email ?? (process.env.BUSINESS_EMAIL || null),
+      whatsapp: saved.whatsapp ?? (process.env.BUSINESS_WHATSAPP || null),
+      paymentInstructions: saved.paymentInstructions ?? (process.env.PAYMENT_INSTRUCTIONS || null),
+      instagram: saved.instagram ?? (process.env.BUSINESS_INSTAGRAM || 'https://www.instagram.com/maison_dallapty/')
+    });
+  }));
+  app.get('/api/site-content/translations', asyncHandler(async (_req, res) => {
+    const row = await db.get('SELECT contenido FROM dbo.contenido_sitio WHERE clave = ?', ['translations']);
+    res.json(row ? JSON.parse(row.contenido) : {});
+  }));
+  app.get('/api/site-content/home', asyncHandler(async (_req, res) => {
+    const row = await db.get('SELECT contenido FROM dbo.contenido_sitio WHERE clave = ?', ['home']);
+    res.json(row ? JSON.parse(row.contenido) : {});
   }));
   app.get('/api/site-content/about', asyncHandler(async (_req, res) => {
     const row = await db.get('SELECT contenido FROM dbo.contenido_sitio WHERE clave = ?', ['about']);
@@ -69,6 +82,49 @@ export function createApp() {
     await db.run(`IF EXISTS (SELECT 1 FROM dbo.contenido_sitio WHERE clave = N'about')
       UPDATE dbo.contenido_sitio SET contenido = ?, actualizado_en = SYSUTCDATETIME() WHERE clave = N'about'
       ELSE INSERT INTO dbo.contenido_sitio (clave, contenido) VALUES (N'about', ?)`,
+    [serialized, serialized]);
+    res.json({ saved: true });
+  }));
+  const translationsSchema = z.record(
+    z.string().regex(/^[a-zA-Z0-9._-]{1,120}$/),
+    z.record(z.enum(['es', 'en', 'pt']), z.string().max(3000))
+  ).refine(content => Object.keys(content).length <= 500, 'Demasiados textos.');
+  app.put('/api/admin/site-content/translations', requireAdmin, validate(translationsSchema), asyncHandler(async (req, res) => {
+    const serialized = JSON.stringify(req.body);
+    await db.run(`IF EXISTS (SELECT 1 FROM dbo.contenido_sitio WHERE clave = N'translations')
+      UPDATE dbo.contenido_sitio SET contenido = ?, actualizado_en = SYSUTCDATETIME() WHERE clave = N'translations'
+      ELSE INSERT INTO dbo.contenido_sitio (clave, contenido) VALUES (N'translations', ?)`,
+    [serialized, serialized]);
+    res.json({ saved: true });
+  }));
+  const settingsSchema = z.object({
+    email: z.union([z.string().trim().email().max(120), z.literal('')]),
+    whatsapp: z.string().trim().max(40),
+    paymentInstructions: z.string().trim().max(500),
+    instagram: z.string().trim().max(120).refine(value =>
+      !value || /^@?[a-zA-Z0-9._]{1,30}$/.test(value)
+        || /^https:\/\/(www\.)?instagram\.com\/[a-zA-Z0-9._]{1,30}\/?$/.test(value),
+    'Usa un usuario de Instagram o un enlace de instagram.com')
+  });
+  app.put('/api/admin/settings', requireAdmin, validate(settingsSchema), asyncHandler(async (req, res) => {
+    const serialized = JSON.stringify(req.body);
+    await db.run(`IF EXISTS (SELECT 1 FROM dbo.contenido_sitio WHERE clave = N'business-settings')
+      UPDATE dbo.contenido_sitio SET contenido = ?, actualizado_en = SYSUTCDATETIME() WHERE clave = N'business-settings'
+      ELSE INSERT INTO dbo.contenido_sitio (clave, contenido) VALUES (N'business-settings', ?)`,
+    [serialized, serialized]);
+    res.json({ saved: true });
+  }));
+  const homeContentSchema = z.object({
+    heroImage: z.string().trim().max(5_600_000).regex(
+      /^(assets\/|https:\/\/|data:image\/webp;base64,[A-Za-z0-9+/]+={0,2})$/,
+      'Usa una ruta assets/..., una URL https o una imagen WebP válida'
+    ).or(z.literal(''))
+  });
+  app.put('/api/admin/site-content/home', requireAdmin, validate(homeContentSchema), asyncHandler(async (req, res) => {
+    const serialized = JSON.stringify(req.body);
+    await db.run(`IF EXISTS (SELECT 1 FROM dbo.contenido_sitio WHERE clave = N'home')
+      UPDATE dbo.contenido_sitio SET contenido = ?, actualizado_en = SYSUTCDATETIME() WHERE clave = N'home'
+      ELSE INSERT INTO dbo.contenido_sitio (clave, contenido) VALUES (N'home', ?)`,
     [serialized, serialized]);
     res.json({ saved: true });
   }));

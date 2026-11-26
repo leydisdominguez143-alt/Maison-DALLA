@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ProductService } from '../../core/services/product.service';
 import { I18nService } from '../../core/services/i18n.service';
 import { AccessibilityService } from '../../core/services/accessibility.service';
+import { ApiService } from '../../core/services/api.service';
 
 const SLIDE_MS = 8500;
 
@@ -19,7 +20,8 @@ const HERO_IMG = 'assets/images/FONDO-PAREJA.png';
   template: `
     <!-- ============ HERO ============ -->
     <section class="hero">
-      <img class="hero-bg" [src]="heroImg" alt="" fetchpriority="high" (error)="$any($event.target).style.display='none'">
+      <img class="hero-bg" [src]="heroImg()" alt="" fetchpriority="high" (error)="$any($event.target).style.display='none'">
+      @if (heroContentError()) { <p class="hero-content-error" role="status">{{ heroContentError() }}</p> }
       <div class="hero-copy">
         <p class="eyebrow reveal" style="--d:0ms">{{ t('home.eyebrow') }}</p>
         <h1>
@@ -181,6 +183,7 @@ const HERO_IMG = 'assets/images/FONDO-PAREJA.png';
 
     /* ---------- HERO INMERSIVO ---------- */
     .hero{position:relative;overflow:hidden;display:grid;isolation:isolate;background:var(--bg)}
+    .hero-content-error{position:absolute;z-index:2;right:16px;bottom:12px;margin:0;padding:6px 10px;background:rgba(5,8,13,.8);color:#fff;font-size:11px}
     .hero::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,transparent 28%,rgba(5,8,13,.18) 48%,rgba(5,8,13,.72) 100%),linear-gradient(0deg,rgba(5,8,13,.24),transparent 24%)}
     .hero-bg{grid-area:1/1;align-self:center;display:block;width:100%;height:auto;animation:hero-drift 24s ease-in-out infinite alternate}
     .hero-copy{grid-area:1/1;justify-self:end;align-self:center;position:relative;z-index:1;max-width:min(760px,49%);padding:56px 6vw 56px 2vw;color:#f4efe6;text-shadow:0 2px 18px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.6)}
@@ -322,6 +325,7 @@ const HERO_IMG = 'assets/images/FONDO-PAREJA.png';
 })
 export class HomeComponent implements AfterViewInit, OnDestroy {
   private readonly products = inject(ProductService);
+  private readonly api = inject(ApiService);
   private readonly tr = inject(I18nService);
   private readonly a11y = inject(AccessibilityService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -330,7 +334,8 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   productName = (id: number, fallback: string) => this.tr.productName(id, fallback);
   productCategory = (category: string) => this.tr.productCategory(category);
 
-  readonly heroImg = HERO_IMG;
+  readonly heroImg = signal(HERO_IMG);
+  readonly heroContentError = signal('');
   readonly marquee = ['home.marquee.shipping', 'home.marquee.style', 'home.marquee.custom', 'home.marquee.appointment'];
 
   readonly slides = computed(() => this.products.products().slice(0, 6));
@@ -358,6 +363,11 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   private io?: IntersectionObserver;
 
   constructor() {
+    void this.api.getHomeContent().then(content => {
+      if (content.heroImage) this.heroImg.set(content.heroImage);
+    }).catch(error => {
+      this.heroContentError.set(this.api.errorMessage(error, 'No se pudo cargar la imagen principal.'));
+    });
     // Carrusel automático: se detiene al pasar el mouse, al enfocar con teclado o si el usuario reduce animaciones.
     effect(() => {
       const playing = this.playing();

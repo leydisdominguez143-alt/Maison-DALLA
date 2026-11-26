@@ -16,9 +16,11 @@ Variables de conexión:
 - `DB_ENCRYPT`: cifrado TLS, recomendado `true` para producción.
 - `DB_TRUST_SERVER_CERTIFICATE`: usa `true` solo en desarrollo con certificado
   local autofirmado.
-- `BUSINESS_EMAIL`, `BUSINESS_WHATSAPP` y `PAYMENT_INSTRUCTIONS`: canales e
-  instrucciones comerciales que se muestran en la tienda. Déjalos vacíos hasta
-  confirmar los datos reales; WhatsApp debe incluir el código de país.
+- `BUSINESS_EMAIL`, `BUSINESS_WHATSAPP`, `BUSINESS_INSTAGRAM` y
+  `PAYMENT_INSTRUCTIONS`: datos comerciales iniciales que se muestran en la
+  tienda. Déjalos vacíos hasta confirmar los datos reales; WhatsApp debe incluir
+  el código de país. Una vez guardados en el panel, los valores de SQL Server
+  prevalecen sobre estas variables.
 - `FORCE_HTTPS`: actívalo únicamente cuando producción esté publicado mediante
   HTTPS.
 
@@ -40,12 +42,12 @@ arrancó correctamente. Si SQL Server no está disponible o la configuración es
 incorrecta, el proceso no inicia y muestra el error de conexión.
 
 Rutas persistidas: `/api/auth`, `/api/products`, `/api/orders`,
-`/api/appointments`, `/api/contact` y el contenido de `/api/site-content/about`.
-El panel permite administrar pedidos, clientes, citas, consultas y los textos
-de la página Nosotros; todas las escrituras administrativas requieren
-autenticación. Los textos publicados se guardan en SQL Server por idioma y se
-muestran a todos los visitantes. Las solicitudes de cita y contacto se guardan
-en la base de datos, pero no se envían notificaciones por correo automáticamente.
+`/api/appointments`, `/api/contact` y el contenido del sitio. El panel permite
+administrar catálogo, pedidos, clientes, citas, consultas, textos por idioma,
+la imagen principal y datos comerciales; todas las escrituras administrativas
+requieren autenticación. Los cambios se guardan en SQL Server y se muestran a
+todos los visitantes. Las solicitudes de cita y contacto se guardan en la base
+de datos, pero no se envían notificaciones por correo automáticamente.
 
 El checkout registra pedidos con pago pendiente y permite elegir transferencia,
 Yappy o coordinación con el atelier. No hay una pasarela conectada: el

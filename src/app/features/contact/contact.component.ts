@@ -45,8 +45,8 @@ import { ApiService, PublicSettings } from '../../core/services/api.service';
             <div class="contact-methods">
               @if(settings()?.email){<a [href]="'mailto:' + settings()!.email"><span>{{ t('contact.email.label') }}</span><strong>{{ settings()!.email }}</strong></a>}
               @if(settings()?.whatsapp){<a [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer"><span>{{ t('contact.whatsapp.label') }}</span><strong>{{ settings()!.whatsapp }} ↗</strong></a>}
-              @if(!settings()?.email && !settings()?.whatsapp){<p class="contact-pending">Los canales de atención se publicarán cuando el atelier configure sus datos comerciales.</p>}
-              <a href="https://www.instagram.com/maison_dallapty/" target="_blank" rel="noopener noreferrer"><span>{{ t('contact.instagram.label') }}</span><strong>&#64;maison_dallapty ↗</strong></a>
+              @if(!settings()?.email && !settings()?.whatsapp){<p class="contact-pending">{{ t('contact.channels.pending') }}</p>}
+              @if(settings()?.instagram){<a [href]="instagramUrl()" target="_blank" rel="noopener noreferrer"><span>{{ t('contact.instagram.label') }}</span><strong>{{ instagramHandle() }} ↗</strong></a>}
             </div>
           </article>
         </div>
@@ -55,9 +55,9 @@ import { ApiService, PublicSettings } from '../../core/services/api.service';
           <span class="eyebrow">{{ t('contact.write') }}</span>
           <h2>{{ t('contact.form.title') }}</h2>
           <div class="contact-fields">
-            <label>Nombre<input name="name" [(ngModel)]="form.name" required minlength="2" maxlength="80"></label>
-            <label>Correo<input name="email" type="email" [(ngModel)]="form.email" required maxlength="120"></label>
-            <label class="full">Mensaje<textarea name="message" [(ngModel)]="form.message" required minlength="10" maxlength="2000" rows="5"></textarea></label>
+            <label>{{ t('contact.name') }}<input name="name" [(ngModel)]="form.name" required minlength="2" maxlength="80"></label>
+            <label>{{ t('contact.email') }}<input name="email" type="email" [(ngModel)]="form.email" required maxlength="120"></label>
+            <label class="full">{{ t('contact.message') }}<textarea name="message" [(ngModel)]="form.message" required minlength="10" maxlength="2000" rows="5"></textarea></label>
           </div>
           <button class="contact-link" type="submit" [disabled]="saving()">{{ saving() ? 'Enviando…' : t('contact.send') }}</button>
           @if(error()){<p class="form-error" role="alert">{{error()}}</p>}
@@ -158,13 +158,26 @@ export class ContactComponent {
     return digits ? `https://wa.me/${digits}` : '#';
   }
 
+  instagramUrl(): string {
+    const value = this.settings()?.instagram?.trim() ?? '';
+    if (/^https:\/\/(www\.)?instagram\.com\/[a-zA-Z0-9._]+\/?$/i.test(value)) return value;
+    const handle = value.replace(/^@/, '');
+    return /^[a-zA-Z0-9._]+$/.test(handle) ? `https://www.instagram.com/${handle}/` : '#';
+  }
+
+  instagramHandle(): string {
+    const value = this.settings()?.instagram?.trim() ?? '';
+    const match = value.match(/instagram\.com\/([a-zA-Z0-9._]+)/i);
+    return `@${(match?.[1] ?? value).replace(/^@/, '')}`;
+  }
+
   async submit(): Promise<void> {
     this.error.set('');
     this.success.set('');
     this.saving.set(true);
     try {
       await this.api.createInquiry(this.form);
-      this.success.set('Tu consulta quedó registrada. El atelier la revisará desde el panel de administración.');
+      this.success.set(this.t('contact.success'));
       this.form.name = '';
       this.form.email = '';
       this.form.message = '';

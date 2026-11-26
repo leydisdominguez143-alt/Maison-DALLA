@@ -5,18 +5,19 @@ import { Product, ProductCategory, ProductColor } from '../../core/models/produc
 import { AdminDataService, Appointment, Inquiry, Order, OrderStatus, STATUSES, orderTotal } from './admin-data.service';
 import { ProductService } from '../../core/services/product.service';
 import { AboutContent, ApiService } from '../../core/services/api.service';
-import { Lang } from '../../core/services/i18n.service';
+import { I18nService, Lang, TextPage } from '../../core/services/i18n.service';
 import { ABOUT_DEFAULT_IMAGES, AboutImageKey, aboutTextFields } from '../about.component';
 
-type Section = 'dashboard' | 'productos' | 'ventas' | 'citas' | 'consultas' | 'nosotros' | 'clientes' | 'reportes';
+type Section = 'dashboard' | 'productos' | 'ventas' | 'citas' | 'consultas' | 'nosotros' | 'contenido' | 'negocio' | 'clientes' | 'reportes';
 interface Draft { id: number | null; name: string; price: number; category: ProductCategory; image: string; backImage: string; description: string; madeToMeasure: boolean; featured: boolean; sizes: string[]; colors: ProductColor[]; }
 
 const NAV: { id: Section; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' }, { id: 'productos', label: 'Productos' }, { id: 'ventas', label: 'Ventas' },
   { id: 'citas', label: 'Citas' }, { id: 'consultas', label: 'Consultas' },
-  { id: 'nosotros', label: 'Nosotros' },
+  { id: 'nosotros', label: 'Nosotros' }, { id: 'contenido', label: 'Contenido' }, { id: 'negocio', label: 'Negocio' },
   { id: 'clientes', label: 'Clientes' }, { id: 'reportes', label: 'Reportes' }
 ];
+const CONTENT_PAGES: TextPage[] = ['site', 'accessibility', 'home', 'catalog', 'appointments', 'contact', 'cart', 'atelier'];
 const CATEGORIES: ProductCategory[] = ['Vestidos de noche', 'Blusas', 'Vestidos de XV', 'Camisas', 'Trajes Panameños'];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -57,7 +58,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
             <div class="user"><span>Hola, Administración</span><a routerLink="/" class="shop">Ver tienda</a><button type="button" class="btn primary sm" (click)="logout()">Salir</button></div>
           </div>
         </header>
-        <p class="banner">Los productos, pedidos, clientes, citas, consultas y textos de Nosotros se guardan en SQL Server.</p>
+        <p class="banner">Los cambios del catálogo, el contenido y los datos comerciales se guardan en SQL Server.</p>
 
         <main class="content" id="admin-main">
           @if(data.error()){<p class="err" role="alert">{{data.error()}} <button type="button" class="link" (click)="data.load()">Reintentar</button></p>}
@@ -130,6 +131,70 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
                   <button type="button" class="btn ghost" (click)="resetAboutLanguage()" [disabled]="aboutSaving()">Restaurar idioma original</button>
                   <button type="button" class="btn primary" (click)="saveAboutContent()" [disabled]="aboutSaving()">{{ aboutSaving() ? 'Guardando…' : 'Guardar y publicar' }}</button>
                 </div>
+              </section>
+            }
+
+            @case ('contenido') {
+              <div class="head"><div><h1>Contenido del sitio</h1><p class="sub">Edita los textos por página e idioma. Los cambios se publican para todos los visitantes.</p></div><button type="button" class="btn ghost" (click)="loadSiteTranslations()">Recargar</button></div>
+              <section class="card">
+                <div class="tools">
+                  <label for="content-page">Página</label>
+                  <select id="content-page" [value]="contentPage()" (change)="changeContentPage(val($event))">
+                    <option value="all">Todo el sitio</option>
+                    <option value="site">Menú y pie de página</option><option value="home">Inicio</option>
+                    <option value="catalog">Catálogo</option><option value="appointments">Citas</option>
+                    <option value="contact">Contacto</option><option value="cart">Bolsa</option>
+                    <option value="atelier">Probador virtual</option><option value="accessibility">Accesibilidad</option>
+                  </select>
+                  <label for="content-language">Idioma</label>
+                  <select id="content-language" [value]="contentLanguage()" (change)="changeContentLanguage(val($event))">
+                    <option value="es">Español</option><option value="en">English</option><option value="pt">Português</option>
+                  </select>
+                  <input type="search" placeholder="Buscar texto…" aria-label="Buscar textos del sitio" [value]="contentQuery()" (input)="contentQuery.set(val($event))">
+                </div>
+                @if (contentError()) { <p class="err" role="alert">{{ contentError() }}</p> }
+                <p class="upload-hint">Edita cualquier texto visible. Conserva variables entre llaves, por ejemplo <code>{{ '{' }}year{{ '}' }}</code> o <code>{{ '{' }}n{{ '}' }}</code>, para que funcionen los datos automáticos.</p>
+                <div class="about-fields">
+                  @for (field of shownSiteTexts(); track field.key) {
+                    <label class="about-field">
+                      <span>{{ field.label }} <small>({{ field.key }})</small></span>
+                      <textarea rows="2" maxlength="3000" [ngModel]="field.value" [name]="'site-' + field.key" (ngModelChange)="updateSiteText(field.key, $event)"></textarea>
+                    </label>
+                  } @empty { <p class="empty">No hay textos que coincidan con la búsqueda.</p> }
+                </div>
+                <div class="modal-actions">
+                  <button type="button" class="btn ghost" (click)="resetSiteTextLanguage()" [disabled]="contentSaving()">Restaurar originales de esta página e idioma</button>
+                  <button type="button" class="btn primary" (click)="saveSiteTranslations()" [disabled]="contentSaving()">{{ contentSaving() ? 'Guardando…' : 'Guardar y publicar textos' }}</button>
+                </div>
+              </section>
+              <section class="card">
+                <h2>Imagen principal de Inicio</h2>
+                <p class="sub">La imagen se optimiza y se publica en la portada.</p>
+                <div class="image-field">
+                  <img class="image-preview hero-preview" [src]="homeImagePreview()" alt="Vista previa de la imagen principal">
+                  <label class="upload-btn btn ghost" for="home-hero-upload">Subir imagen</label>
+                  <input id="home-hero-upload" class="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" (change)="onHomeImageSelected($event)" [disabled]="imageProcessing() || contentSaving()">
+                  @if (imageProcessing()) { <p class="upload-hint" role="status">Optimizando imagen…</p> }
+                  @if (homeError()) { <p class="err" role="alert">{{ homeError() }}</p> }
+                </div>
+                <div class="modal-actions">
+                  <button type="button" class="btn ghost" (click)="restoreHomeImage()" [disabled]="contentSaving()">Usar imagen original</button>
+                  <button type="button" class="btn primary" (click)="saveHomeImage()" [disabled]="contentSaving() || imageProcessing()">{{ contentSaving() ? 'Guardando…' : 'Guardar imagen' }}</button>
+                </div>
+              </section>
+            }
+
+            @case ('negocio') {
+              <div class="head"><div><h1>Datos del negocio</h1><p class="sub">Actualiza los canales de contacto y las instrucciones que ve el cliente.</p></div><button type="button" class="btn ghost" (click)="loadBusinessSettings()">Recargar</button></div>
+              <section class="card">
+                @if (businessError()) { <p class="err" role="alert">{{ businessError() }}</p> }
+                <div class="grid2">
+                  <div class="f"><label for="business-email">Correo público</label><input id="business-email" name="businessEmail" type="email" maxlength="120" [(ngModel)]="businessDraft.email"></div>
+                  <div class="f"><label for="business-whatsapp">WhatsApp con código de país</label><input id="business-whatsapp" name="businessWhatsapp" maxlength="40" [(ngModel)]="businessDraft.whatsapp" placeholder="+507 6000 0000"></div>
+                  <div class="f"><label for="business-instagram">Instagram (URL o &#64;usuario)</label><input id="business-instagram" name="businessInstagram" maxlength="120" [(ngModel)]="businessDraft.instagram"></div>
+                  <div class="f"><label for="business-payment">Instrucciones de pago manual</label><textarea id="business-payment" name="businessPayment" rows="4" maxlength="500" [(ngModel)]="businessDraft.paymentInstructions"></textarea></div>
+                </div>
+                <div class="modal-actions"><button type="button" class="btn primary" (click)="saveBusinessSettings()" [disabled]="businessSaving()">{{ businessSaving() ? 'Guardando…' : 'Guardar datos comerciales' }}</button></div>
               </section>
             }
 
@@ -287,7 +352,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
                   <label class="upload-btn btn ghost" for="f-upload">Subir desde este equipo</label>
                   <input id="f-upload" class="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" (change)="onImageSelected($event, 'front')" [disabled]="imageProcessing()">
                   @if (imageProcessing()) { <p class="upload-hint" role="status">Optimizando imagen…</p> }
-                  @else { <p class="upload-hint">JPG, PNG, WebP o GIF. Se optimiza y se guarda en este navegador.</p> }
+                  @else { <p class="upload-hint">JPG, PNG, WebP o GIF. Se optimiza y se guarda en SQL Server.</p> }
                   @if (d.image) { <img class="image-preview" [src]="d.image" alt="Vista previa frontal" (error)="imgError($event)"> }
                 </div>
                 <div class="f image-field">
@@ -484,6 +549,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
 })
 export class AdminComponent {
   private readonly api = inject(ApiService);
+  private readonly i18n = inject(I18nService);
   readonly products = inject(ProductService);
   readonly data = inject(AdminDataService);
 
@@ -509,6 +575,30 @@ export class AdminComponent {
   readonly aboutDraft = signal<AboutContent>({});
   readonly aboutError = signal('');
   readonly aboutSaving = signal(false);
+  readonly contentPage = signal<'all' | TextPage>('all');
+  readonly contentLanguage = signal<Lang>('es');
+  readonly contentQuery = signal('');
+  readonly contentDraft = signal<Record<string, string>>({});
+  readonly contentError = signal('');
+  readonly contentSaving = signal(false);
+  readonly homeError = signal('');
+  readonly homeHeroDraft = signal('');
+  readonly businessError = signal('');
+  readonly businessSaving = signal(false);
+  readonly businessDraft = { email: '', whatsapp: '', paymentInstructions: '', instagram: '' };
+  readonly shownSiteTexts = computed(() => {
+    const page = this.contentPage();
+    const lang = this.contentLanguage();
+    const query = this.contentQuery().trim().toLowerCase();
+    return this.i18n.editableTexts()
+      .filter(field => page === 'all' || field.page === page)
+      .map(field => ({
+        ...field,
+        label: this.siteTextLabel(field.key),
+        value: this.contentDraft()[field.key] ?? this.i18n.text(field.key, lang)
+      }))
+      .filter(field => !query || field.label.toLowerCase().includes(query) || field.key.toLowerCase().includes(query) || field.value.toLowerCase().includes(query));
+  });
   readonly aboutImages: { key: AboutImageKey; label: string }[] = [
     { key: 'about.image.hero', label: 'Imagen principal' },
     { key: 'about.image.story', label: 'Imagen de nuestra historia' },
@@ -537,6 +627,9 @@ export class AdminComponent {
     if (this.logged()) {
       void this.data.load();
       void this.loadAboutContent();
+      void this.loadSiteTranslations();
+      void this.loadHomeContent();
+      void this.loadBusinessSettings();
     }
   }
 
@@ -605,6 +698,8 @@ export class AdminComponent {
     this.section.set(section);
     if (['ventas', 'citas', 'consultas', 'clientes', 'reportes'].includes(section)) void this.data.load();
     if (section === 'productos') void this.products.refresh();
+    if (section === 'contenido') { void this.loadSiteTranslations(); void this.loadHomeContent(); }
+    if (section === 'negocio') void this.loadBusinessSettings();
   }
 
   async login(): Promise<void> {
@@ -620,11 +715,181 @@ export class AdminComponent {
       this.logged.set(true);
       void this.data.load();
       void this.loadAboutContent();
+      void this.loadSiteTranslations();
+      void this.loadHomeContent();
+      void this.loadBusinessSettings();
     } catch (error) {
       this.loginError.set(this.api.errorMessage(error, 'No se pudo iniciar sesión. Verifica que la API esté activa e inténtalo otra vez.'));
     }
   }
   logout(): void { this.api.clearToken(); this.logged.set(false); this.section.set('dashboard'); }
+
+  changeContentPage(value: string): void {
+    if (value !== 'all' && !CONTENT_PAGES.includes(value as TextPage)) return;
+    this.contentPage.set(value as 'all' | TextPage);
+    this.contentDraft.set({});
+  }
+
+  changeContentLanguage(value: string): void {
+    if (value !== 'es' && value !== 'en' && value !== 'pt') return;
+    this.contentLanguage.set(value);
+    this.contentDraft.set({});
+  }
+
+  updateSiteText(key: string, value: string): void {
+    this.contentDraft.update(draft => ({ ...draft, [key]: value }));
+  }
+
+  async loadSiteTranslations(): Promise<void> {
+    this.contentError.set('');
+    try {
+      await this.i18n.refreshServerOverrides();
+      this.contentDraft.set({});
+    } catch (error) {
+      this.contentError.set(this.api.errorMessage(error, 'No se pudieron cargar los textos del sitio.'));
+    }
+  }
+
+  async saveSiteTranslations(): Promise<void> {
+    this.contentSaving.set(true);
+    this.contentError.set('');
+    const lang = this.contentLanguage();
+    const selected = this.i18n.editableTexts().filter(field =>
+      this.contentPage() === 'all' || field.page === this.contentPage()
+    );
+    const next = { ...this.i18n.textOverrides() };
+    for (const { key } of selected) {
+      const value = this.contentDraft()[key] ?? this.i18n.text(key, lang);
+      const values = { ...(next[key] ?? {}) };
+      if (value === this.i18n.defaultText(key, lang)) delete values[lang];
+      else values[lang] = value;
+      if (Object.keys(values).length) next[key] = values;
+      else delete next[key];
+    }
+    try {
+      await this.i18n.publishTextOverrides(next);
+      this.contentDraft.set({});
+      this.notify('Los textos se guardaron y publicaron.');
+    } catch (error) {
+      this.contentError.set(this.api.errorMessage(error, 'No se pudieron guardar los textos del sitio.'));
+    } finally {
+      this.contentSaving.set(false);
+    }
+  }
+
+  async resetSiteTextLanguage(): Promise<void> {
+    this.contentSaving.set(true);
+    this.contentError.set('');
+    const lang = this.contentLanguage();
+    const selected = this.i18n.editableTexts().filter(field =>
+      this.contentPage() === 'all' || field.page === this.contentPage()
+    );
+    const next = { ...this.i18n.textOverrides() };
+    for (const { key } of selected) {
+      const values = { ...(next[key] ?? {}) };
+      delete values[lang];
+      if (Object.keys(values).length) next[key] = values;
+      else delete next[key];
+    }
+    try {
+      await this.i18n.publishTextOverrides(next);
+      this.contentDraft.set({});
+      this.notify('Se restauraron los textos originales.');
+    } catch (error) {
+      this.contentError.set(this.api.errorMessage(error, 'No se pudieron restaurar los textos.'));
+    } finally {
+      this.contentSaving.set(false);
+    }
+  }
+
+  private siteTextLabel(key: string): string {
+    return key.split('.').map(part => part.replace(/([a-z])([A-Z])/g, '$1 $2'))
+      .map(part => part.replace(/^./, char => char.toUpperCase())).join(' · ');
+  }
+
+  async loadHomeContent(): Promise<void> {
+    this.homeError.set('');
+    try {
+      const content = await this.api.getHomeContent();
+      this.homeHeroDraft.set(content.heroImage ?? '');
+    } catch (error) {
+      this.homeError.set(this.api.errorMessage(error, 'No se pudo cargar la imagen principal.'));
+    }
+  }
+
+  homeImagePreview(): string {
+    return this.homeHeroDraft() || 'assets/images/FONDO-PAREJA.png';
+  }
+
+  restoreHomeImage(): void { this.homeHeroDraft.set(''); }
+
+  async onHomeImageSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.homeError.set('');
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      this.homeError.set('Elige una imagen JPG, PNG, WebP o GIF.');
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      this.homeError.set('La imagen debe pesar menos de 12 MB.');
+      return;
+    }
+    this.imageProcessing.set(true);
+    try {
+      const image = await this.optimizeImage(file);
+      if (image.length > 5_600_000) {
+        this.homeError.set('La imagen optimizada supera el límite de almacenamiento. Prueba con otra imagen.');
+        return;
+      }
+      this.homeHeroDraft.set(image);
+    } catch {
+      this.homeError.set('No se pudo procesar la imagen. Prueba con otro archivo.');
+    } finally {
+      this.imageProcessing.set(false);
+    }
+  }
+
+  async saveHomeImage(): Promise<void> {
+    this.contentSaving.set(true);
+    this.homeError.set('');
+    try {
+      await this.api.saveHomeContent({ heroImage: this.homeHeroDraft() });
+      this.notify('La imagen principal se publicó.');
+    } catch (error) {
+      this.homeError.set(this.api.errorMessage(error, 'No se pudo guardar la imagen principal.'));
+    } finally {
+      this.contentSaving.set(false);
+    }
+  }
+
+  async loadBusinessSettings(): Promise<void> {
+    this.businessError.set('');
+    try {
+      const settings = await this.api.getPublicSettings();
+      this.businessDraft.email = settings.email ?? '';
+      this.businessDraft.whatsapp = settings.whatsapp ?? '';
+      this.businessDraft.paymentInstructions = settings.paymentInstructions ?? '';
+      this.businessDraft.instagram = settings.instagram ?? '';
+    } catch (error) {
+      this.businessError.set(this.api.errorMessage(error, 'No se pudieron cargar los datos comerciales.'));
+    }
+  }
+
+  async saveBusinessSettings(): Promise<void> {
+    this.businessSaving.set(true);
+    this.businessError.set('');
+    try {
+      await this.api.saveBusinessSettings({ ...this.businessDraft });
+      this.notify('Los datos comerciales se guardaron y publicaron.');
+    } catch (error) {
+      this.businessError.set(this.api.errorMessage(error, 'No se pudieron guardar los datos comerciales.'));
+    } finally {
+      this.businessSaving.set(false);
+    }
+  }
 
   async loadAboutContent(): Promise<void> {
     this.aboutError.set('');

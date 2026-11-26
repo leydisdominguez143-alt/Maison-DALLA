@@ -35,9 +35,11 @@ export interface PublicSettings {
   email: string | null;
   whatsapp: string | null;
   paymentInstructions: string | null;
+  instagram: string | null;
 }
 
 export type AboutContent = Record<string, string>;
+export type SiteTextOverrides = Record<string, Partial<Record<'es' | 'en' | 'pt', string>>>;
 
 export interface ApiAppointment {
   id: number;
@@ -80,6 +82,31 @@ export class ApiService {
 
   async getAboutContent(): Promise<AboutContent> {
     return firstValueFrom(this.http.get<AboutContent>('/api/site-content/about'));
+  }
+
+  async getSiteTextOverrides(): Promise<SiteTextOverrides> {
+    return firstValueFrom(this.http.get<SiteTextOverrides>('/api/site-content/translations'));
+  }
+
+  async saveSiteTextOverrides(content: SiteTextOverrides): Promise<void> {
+    await firstValueFrom(this.http.put('/api/admin/site-content/translations', content, this.authorized()));
+  }
+
+  async saveBusinessSettings(settings: {
+    email: string;
+    whatsapp: string;
+    paymentInstructions: string;
+    instagram: string;
+  }): Promise<void> {
+    await firstValueFrom(this.http.put('/api/admin/settings', settings, this.authorized()));
+  }
+
+  async getHomeContent(): Promise<{ heroImage?: string }> {
+    return firstValueFrom(this.http.get<{ heroImage?: string }>('/api/site-content/home'));
+  }
+
+  async saveHomeContent(content: { heroImage: string }): Promise<void> {
+    await firstValueFrom(this.http.put('/api/admin/site-content/home', content, this.authorized()));
   }
 
   async saveAboutContent(content: AboutContent): Promise<void> {

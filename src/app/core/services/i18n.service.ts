@@ -1,4 +1,5 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { ApiService, SiteTextOverrides } from './api.service';
 
 export type Lang = 'es' | 'en' | 'pt';
 export type TextPage = 'site' | 'accessibility' | 'home' | 'catalog' | 'about' | 'appointments' | 'contact' | 'cart' | 'admin' | 'atelier';
@@ -144,6 +145,11 @@ const D: Record<string, [string, string, string]> = {
   'contact.instagram.label': ['Instagram', 'Instagram', 'Instagram'],
   'contact.write': ['ESCRÍBENOS', 'WRITE TO US', 'FALE CONOSCO'],
   'contact.form.title': ['Cuéntanos qué necesitas', 'Tell us what you need', 'Conte-nos o que você precisa'],
+  'contact.name': ['Nombre', 'Name', 'Nome'],
+  'contact.email': ['Correo', 'Email', 'E-mail'],
+  'contact.message': ['Mensaje', 'Message', 'Mensagem'],
+  'contact.channels.pending': ['Correo y WhatsApp estarán disponibles cuando el atelier configure sus datos comerciales.', 'Email and WhatsApp will be available when the atelier configures its business details.', 'E-mail e WhatsApp estarão disponíveis quando o ateliê configurar seus dados comerciais.'],
+  'contact.success': ['Tu consulta quedó registrada. El atelier la revisará desde el panel de administración.', 'Your inquiry was recorded. The atelier will review it in the administration panel.', 'Sua consulta foi registrada. O ateliê a analisará pelo painel de administração.'],
   'contact.send': ['Enviar consulta ↗', 'Send inquiry ↗', 'Enviar consulta ↗'],
   'contact.privacy': ['Privacidad', 'Privacy', 'Privacidade'],
   'contact.privacy.text': ['Conoce cómo se deben proteger tus medidas y preferencias.', 'Learn how your measurements and preferences should be protected.', 'Saiba como suas medidas e preferências devem ser protegidas.'],
@@ -174,6 +180,24 @@ const D: Record<string, [string, string, string]> = {
   'cart.code': ['Código', 'Code', 'Código'],
   'cart.apply': ['Aplicar', 'Apply', 'Aplicar'],
   'cart.checkout': ['Continuar al pago', 'Continue to checkout', 'Continuar para o pagamento'],
+  'cart.checkout.heading': ['Guardar pedido', 'Place order', 'Registrar pedido'],
+  'cart.checkout.register': ['Crear cuenta', 'Create account', 'Criar conta'],
+  'cart.checkout.login': ['Ya tengo cuenta', 'I already have an account', 'Já tenho uma conta'],
+  'cart.checkout.name': ['Nombre', 'Name', 'Nome'],
+  'cart.checkout.email': ['Correo', 'Email', 'E-mail'],
+  'cart.checkout.password': ['Contraseña', 'Password', 'Senha'],
+  'cart.checkout.password.register': ['Usa al menos 8 caracteres, incluyendo una letra y un número.', 'Use at least 8 characters, including a letter and a number.', 'Use pelo menos 8 caracteres, incluindo uma letra e um número.'],
+  'cart.checkout.password.login': ['Escribe la contraseña de tu cuenta.', 'Enter your account password.', 'Digite a senha da sua conta.'],
+  'cart.checkout.payment': ['Forma de pago', 'Payment method', 'Forma de pagamento'],
+  'cart.checkout.transfer': ['Transferencia bancaria', 'Bank transfer', 'Transferência bancária'],
+  'cart.checkout.yappy': ['Yappy', 'Yappy', 'Yappy'],
+  'cart.checkout.coordinate': ['Coordinar con el atelier', 'Coordinate with the atelier', 'Combinar com o ateliê'],
+  'cart.checkout.pending': ['El pedido queda pendiente; esta página no procesa pagos. El atelier coordinará el pago y confirmará la recepción manualmente.', 'The order remains pending; this page does not process payments. The atelier will coordinate payment and manually confirm receipt.', 'O pedido fica pendente; esta página não processa pagamentos. O ateliê combinará o pagamento e confirmará o recebimento manualmente.'],
+  'cart.checkout.saving': ['Guardando…', 'Saving…', 'Salvando…'],
+  'cart.checkout.submit': ['Registrar pedido pendiente', 'Place pending order', 'Registrar pedido pendente'],
+  'cart.checkout.cancel': ['Cancelar', 'Cancel', 'Cancelar'],
+  'cart.checkout.accountRequired': ['Usa una cuenta de cliente para realizar el pedido.', 'Use a customer account to place an order.', 'Use uma conta de cliente para fazer o pedido.'],
+  'cart.order.success': ['Pedido #{id} registrado por B/. {total}. Pago pendiente de coordinación; no se ha procesado ningún cobro.', 'Order #{id} placed for B/. {total}. Payment is pending coordination; no charge has been processed.', 'Pedido #{id} registrado por B/. {total}. Pagamento pendente de coordenação; nenhuma cobrança foi processada.'],
   'cart.legal': ['Los pedidos se registran, pero el sitio no procesa pagos: el atelier coordina y confirma el pago manualmente. Los impuestos y descuentos son estimados y deben validarse antes de publicar.', 'Orders are recorded, but this site does not process payments: the atelier coordinates and confirms payment manually. Taxes and discounts are estimates and must be verified before launch.', 'Os pedidos são registrados, mas o site não processa pagamentos: o ateliê coordena e confirma o pagamento manualmente. Impostos e descontos são estimativas e devem ser verificados antes da publicação.'],
   'cart.promo.success': ['Descuento del 10% aplicado; se validará al registrar el pedido.', '10% discount applied; it will be validated when the order is submitted.', 'Desconto de 10% aplicado; será validado ao registrar o pedido.'],
   'cart.promo.invalid': ['Código no válido.', 'Invalid code.', 'Código inválido.'],
@@ -311,11 +335,16 @@ const IDX: Record<Lang, number> = { es: 0, en: 1, pt: 2 };
 /** Idioma del sitio. Uso en vistas: {{ t('clave') }}. Se recuerda entre visitas y actualiza <html lang>. */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
+  private readonly api = inject(ApiService);
   readonly lang = signal<Lang>(this.initial());
   readonly current = computed(() => LANGS.find(l => l.code === this.lang())!);
   readonly textOverrides = signal<Record<string, Partial<Record<Lang, string>>>>(this.loadTextOverrides());
+  readonly contentLoadError = signal('');
 
   constructor() {
+    void this.refreshServerOverrides().catch(error => {
+      this.contentLoadError.set(this.api.errorMessage(error, 'No se pudieron cargar los textos publicados.'));
+    });
     effect(() => {
       const l = this.lang();
       if (typeof document === 'undefined') return;
@@ -340,8 +369,24 @@ export class I18nService {
     return this.textOverrides()[key]?.[lang] ?? D[key]?.[IDX[lang]] ?? fallback ?? key;
   }
 
+  defaultText(key: string, lang: Lang): string {
+    return D[key]?.[IDX[lang]] ?? key;
+  }
+
+  async refreshServerOverrides(): Promise<void> {
+    const overrides = await this.api.getSiteTextOverrides();
+    this.textOverrides.set(overrides);
+    this.contentLoadError.set('');
+  }
+
+  async publishTextOverrides(overrides: SiteTextOverrides): Promise<void> {
+    await this.api.saveSiteTextOverrides(overrides);
+    this.textOverrides.set(overrides);
+  }
+
   editableTexts(): EditableText[] {
-    return Object.keys(D).map(key => ({ key, page: this.pageForKey(key) }));
+    return Object.keys(D).filter(key => !key.startsWith('admin.'))
+      .map(key => ({ key, page: this.pageForKey(key) }));
   }
 
   saveTexts(values: { key: string; lang: Lang; value: string }[]): void {
