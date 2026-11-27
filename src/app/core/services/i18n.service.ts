@@ -10,7 +10,7 @@ export const LANGS: { code: Lang; label: string; short: string }[] = [
   { code: 'pt', label: 'Português', short: 'PT' }
 ];
 
-/** Textos del sitio: clave → [español, inglés, portugués]. Para traducir algo nuevo, añade una línea aquí. */
+/** Textos del sitio: clave → [español, inglés, portugués]. */
 const D: Record<string, [string, string, string]> = {
   // navegación y cabecera
   'nav.home': ['Inicio', 'Home', 'Início'],
@@ -63,9 +63,13 @@ const D: Record<string, [string, string, string]> = {
   'home.cta1': ['Reservar cita', 'Book an appointment', 'Agendar horário'],
   'home.cta2': ['Ver colección', 'View collection', 'Ver coleção'],
   'home.scroll': ['Descubrir', 'Discover', 'Descobrir'],
-  'home.carousel': ['Piezas de la colección', 'Collection pieces', 'Peças da coleção'],
-  'home.prev': ['Pieza anterior', 'Previous piece', 'Peça anterior'],
-  'home.next': ['Pieza siguiente', 'Next piece', 'Próxima peça'],
+  'home.lookbook.eyebrow': ['Colección', 'Collection', 'Coleção'],
+  'home.lookbook.title': ['El lookbook', 'The lookbook', 'O lookbook'],
+  'home.lookbook.titleEnd': ['de la casa', 'by the house', 'da casa'],
+  'home.lookbook.description': ['Piezas hechas a medida, vistas de cerca.', 'Made-to-measure pieces, seen up close.', 'Peças sob medida, vistas de perto.'],
+  'home.lookbook.cta.eyebrow': ['Confección a medida', 'Made-to-measure tailoring', 'Confecção sob medida'],
+  'home.lookbook.cta.text': ['¿No la ves? La hacemos para ti.', "Can't find it? We'll make it for you.", 'Não encontrou? Fazemos para você.'],
+  'home.lookbook.cta.action': ['Pedir una cita', 'Request an appointment', 'Solicitar um horário'],
   'home.view': ['Ver pieza', 'View piece', 'Ver peça'],
   'home.soon': ['Foto próximamente', 'Photo coming soon', 'Foto em breve'],
   'home.cats.eyebrow': ['Explora', 'Explore', 'Explore'],

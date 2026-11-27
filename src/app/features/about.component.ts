@@ -4,10 +4,7 @@ import { AccessibilityService } from '../core/services/accessibility.service';
 import { I18nService, Lang } from '../core/services/i18n.service';
 import { AboutContent, ApiService } from '../core/services/api.service';
 
-// ======================================================================
-//  EQUIPO FUNDADOR: cambia aquí los nombres reales (2 mujeres y 2 hombres).
-//  `f: true` = mujer ("Cofundadora"), `f: false` = hombre ("Cofundador").
-// ======================================================================
+// El campo f define el título de cofundador/a que se muestra junto al nombre.
 const TEAM: { name: string; f: boolean }[] = [
   { name: 'Nombre Apellido', f: true },
   { name: 'Nombre Apellido', f: false },

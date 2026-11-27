@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, computed, effect, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ProductService } from '../../core/services/product.service';
 import { I18nService } from '../../core/services/i18n.service';
@@ -6,14 +6,9 @@ import { AccessibilityService } from '../../core/services/accessibility.service'
 import { ApiService } from '../../core/services/api.service';
 import { IntroSplashComponent } from './intro-splash.component';
 
-const SLIDE_MS = 8500;
-
 // Imagen de fondo del hero (se muestra completa, sin recortar ni oscurecer)
 const HERO_IMG = 'assets/images/FONDO-PAREJA.png';
 
-// ======================================================================
-//  TEXTO DE LA FRANJA EN MOVIMIENTO: cambia estas frases a tu gusto
-// ======================================================================
 @Component({
   standalone: true,
   selector: 'app-home',
@@ -54,40 +49,36 @@ const HERO_IMG = 'assets/images/FONDO-PAREJA.png';
       </div>
     </div>
 
-    <!-- ============ CARRUSEL ANCHO ============ -->
-    @if (slides().length) {
-      <section class="stage-wrap" id="coleccion">
-        <div class="showcase" role="region" aria-roledescription="carousel" [attr.aria-label]="t('home.carousel')"
-             (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)"
-             (focusin)="paused.set(true)" (focusout)="paused.set(false)"
-             (keydown.arrowleft)="go(-1)" (keydown.arrowright)="go(1)">
-          @for (p of slides(); track p.id; let n = $index) {
-            <article class="slide" [class.active]="n === index()" [attr.inert]="n !== index() ? '' : null">
-              <div class="media">
-                @if (isFailed('p' + p.id)) {
-                  <div class="ph" aria-hidden="true"><span>D</span><small>{{ t('home.soon') }}</small></div>
-                } @else {
-                  <img [src]="p.image" [alt]="productName(p.id, p.name)" (error)="markFailed('p' + p.id)" [attr.fetchpriority]="n === 0 ? 'high' : null">
-                }
-              </div>
-              <div class="info">
-                <span class="info-num">0{{ n + 1 }} / 0{{ slides().length }}</span>
-                <span class="info-cat">{{ productCategory(p.category) }}</span>
-                <h2>{{ productName(p.id, p.name) }}</h2>
-                <p>B/. {{ p.price.toFixed(2) }}</p>
-                <a routerLink="/catalogo" class="info-link">{{ t('home.view') }} →</a>
-              </div>
-            </article>
+    @if (lookbook().length) {
+      <section class="lookbook" id="coleccion" aria-labelledby="lookbook-title">
+        <header class="lookbook-head rv">
+          <p class="eyebrow">{{ t('home.lookbook.eyebrow') }}</p>
+          <h2 id="lookbook-title">{{ t('home.lookbook.title') }} <em>{{ t('home.lookbook.titleEnd') }}</em></h2>
+          <p class="lookbook-description">{{ t('home.lookbook.description') }}</p>
+        </header>
+        <div class="lookbook-grid">
+          @for (p of lookbook(); track p.id; let n = $index) {
+            <a class="lookbook-tile rv" [style.--d]="(n * 80) + 'ms'" routerLink="/catalogo">
+              @if (isFailed('l' + p.id)) {
+                <div class="ph tile-placeholder" aria-hidden="true"><span>D</span><small>{{ t('home.soon') }}</small></div>
+              } @else {
+                <img [src]="p.image" [alt]="productName(p.id, p.name)" [attr.fetchpriority]="n < 2 ? 'high' : null" (error)="markFailed('l' + p.id)">
+              }
+              <span class="tile-index">0{{ n + 1 }}</span>
+              <span class="tile-copy">
+                <small>{{ productCategory(p.category) }}</small>
+                <strong>{{ productName(p.id, p.name) }}</strong>
+                <span>{{ t('home.view') }} →</span>
+              </span>
+            </a>
           }
-          <button type="button" class="arrow prev" (click)="go(-1)" [attr.aria-label]="t('home.prev')">←</button>
-          <div class="dots">
-            @for (p of slides(); track p.id; let n = $index) {
-              <button type="button" class="dot" [class.on]="n === index()" (click)="index.set(n)" [attr.aria-label]="productName(p.id, p.name)" [attr.aria-current]="n === index() ? 'true' : null">
-                @if (n === index() && playing()) { <i></i> }
-              </button>
-            }
+        </div>
+        <div class="lookbook-cta rv">
+          <div>
+            <p>{{ t('home.lookbook.cta.eyebrow') }}</p>
+            <strong>{{ t('home.lookbook.cta.text') }}</strong>
           </div>
-          <button type="button" class="arrow next" (click)="go(1)" [attr.aria-label]="t('home.next')">→</button>
+          <a routerLink="/citas" class="cta">{{ t('home.lookbook.cta.action') }} →</a>
         </div>
       </section>
     }
@@ -213,31 +204,32 @@ const HERO_IMG = 'assets/images/FONDO-PAREJA.png';
     .marquee li i{font-style:normal;font-size:.6em}
     @keyframes scroll{to{transform:translateX(-50%)}}
 
-    /* ---------- CARRUSEL ANCHO ---------- */
-    .stage-wrap{width:min(1840px,96vw);margin:clamp(40px,6vw,80px) auto 0}
-    .showcase{--split:63%;position:relative;height:min(78vh,760px);min-height:480px;border:1px solid var(--line);overflow:hidden;background:var(--surface);isolation:isolate}
-    .slide{position:absolute;inset:0;display:grid;grid-template-columns:var(--split) 1fr;opacity:0;visibility:hidden;transition:opacity .9s var(--ease),visibility .9s}
-    .slide.active{opacity:1;visibility:visible}
-    .media{position:relative;overflow:hidden;background:var(--surface-2)}
-    .slide img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.09);transition:transform 1.6s var(--ease)}
-    .slide.active img{transform:scale(1.03)}
-    .info{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:48px clamp(24px,3vw,56px) 120px;
-      background:radial-gradient(ellipse 90% 60% at 0 0,var(--glow),transparent 70%),var(--surface);color:var(--text)}
-    .info-num{font:italic 400 18px var(--font-editorial);color:var(--muted);letter-spacing:.1em}
-    .info-cat{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
-    .info h2{font:500 clamp(36px,3.6vw,64px)/1.05 var(--font-editorial);letter-spacing:-.02em;margin:6px 0 8px}
-    .info p{margin:0 0 18px;font-size:clamp(20px,1.6vw,26px);color:var(--text-2)}
-    .info-link{align-self:flex-start;font-size:16px;color:var(--gold);border-bottom:1px solid var(--gold);padding-bottom:3px}
-    .arrow{position:absolute;bottom:24px;z-index:2;width:52px;height:52px;border-radius:50%;border:1px solid rgba(244,239,230,.6);background:rgba(5,8,13,.6);color:#f4efe6;font-size:22px;cursor:pointer;transition:background .4s,color .4s,border-color .4s}
-    .arrow.prev{left:24px}
-    .arrow.next{right:24px}
-    .arrow:hover{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
-    .dots{position:absolute;z-index:2;bottom:24px;height:52px;left:calc(var(--split) + clamp(24px,3vw,56px));right:96px;display:flex;align-items:center;gap:8px}
-    .dot{flex:1;height:30px;padding:13px 0;background:none;border:0;cursor:pointer;position:relative}
-    .dot::before{content:"";position:absolute;left:0;right:0;top:13px;height:4px;background:color-mix(in srgb,var(--text) 22%,transparent)}
-    .dot.on::before{background:color-mix(in srgb,var(--text) 40%,transparent)}
-    .dot i{position:absolute;left:0;top:13px;height:4px;background:var(--gold);animation:fill ${SLIDE_MS}ms linear forwards}
-    @keyframes fill{from{width:0}to{width:100%}}
+    /* ---------- LOOKBOOK ---------- */
+    .lookbook{width:min(1440px,92vw);margin:clamp(40px,6vw,80px) auto 0;padding:clamp(18px,3vw,32px);border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+    .lookbook-head{margin-bottom:20px}
+    .lookbook-head h2{font:500 clamp(34px,4.2vw,58px)/1.05 var(--font-editorial);letter-spacing:-.03em;margin:10px 0 6px;color:var(--text)}
+    .lookbook-head h2 em{color:var(--gold);font-weight:400}
+    .lookbook-description{font-size:15px;color:var(--muted);margin:0}
+    .lookbook-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,clamp(150px,22vw,280px));gap:8px}
+    .lookbook-tile{position:relative;display:block;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--line);background:var(--surface-2);color:#f4efe6}
+    .lookbook-tile:nth-child(1){grid-column:1 / span 2;grid-row:1 / span 2}
+    .lookbook-tile:nth-child(2){grid-column:3;grid-row:1}
+    .lookbook-tile:nth-child(3){grid-column:3;grid-row:2}
+    .lookbook-tile:nth-child(4){grid-column:4;grid-row:1}
+    .lookbook-tile:nth-child(5){grid-column:4;grid-row:2}
+    .lookbook-tile::after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(0deg,rgba(5,8,13,.88),rgba(5,8,13,.24) 36%,transparent 68%)}
+    .lookbook-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+    .tile-placeholder{position:absolute;inset:0}
+    .tile-index{position:absolute;top:12px;left:12px;z-index:1;font:italic 400 14px var(--font-editorial);color:#f4efe6}
+    .tile-copy{position:absolute;right:0;bottom:0;left:0;z-index:1;display:grid;gap:3px;padding:clamp(12px,1.8vw,22px)}
+    .tile-copy small{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#e9c17c}
+    .tile-copy strong{font:500 clamp(18px,2.4vw,32px)/1.05 var(--font-editorial)}
+    .tile-copy>span{margin-top:6px;font-size:13px;color:#f4efe6}
+    .lookbook-cta{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:12px;padding:20px clamp(16px,2vw,28px);background:var(--gold);color:var(--on-gold)}
+    .lookbook-cta p{margin:0 0 4px;font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+    .lookbook-cta strong{font:500 clamp(17px,1.8vw,24px)/1.2 var(--font-editorial)}
+    .lookbook-cta .cta{min-height:44px;padding:0 20px;background:transparent;color:var(--on-gold);border-color:var(--on-gold);white-space:nowrap}
+    .lookbook-cta .cta:hover{background:var(--on-gold);color:var(--gold)}
 
     /* ---------- SECCIONES ---------- */
     .block{padding-block:clamp(70px,9vw,130px) 0}
@@ -295,26 +287,27 @@ const HERO_IMG = 'assets/images/FONDO-PAREJA.png';
     @keyframes rise{to{opacity:1;transform:none}}
     @media (prefers-reduced-motion:reduce){
       .reveal,.rv{animation:none;opacity:1;transform:none;transition:none}
-      .slide,.slide img,.hero-bg{transition:none}
+      .hero-bg{transition:none}
       .hero-bg,.scroll-cue i{animation:none}
       .marquee-track{animation:none}
     }
-    .cta:focus-visible,.text-link:focus-visible,.card:focus-visible,.cat:focus-visible,.info-link:focus-visible,.arrow:focus-visible,.dot:focus-visible,.tab:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+    .cta:focus-visible,.text-link:focus-visible,.card:focus-visible,.cat:focus-visible,.lookbook-tile:focus-visible,.tab:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
     @media(max-width:1000px){
+      .lookbook{width:calc(100% - 32px)}
       .hero{min-height:clamp(620px,78svh,860px)}
       .hero::after{background:linear-gradient(90deg,rgba(5,8,13,.06) 20%,rgba(5,8,13,.72) 100%),linear-gradient(0deg,rgba(5,8,13,.35),transparent 30%)}
       .hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:42% center}
       .hero-copy{max-width:56%;padding:36px 5vw 100px 2vw}
       .how{grid-template-columns:1fr}
-      .showcase{height:88vh;min-height:0}
-      .slide{grid-template-columns:1fr;grid-template-rows:55% 1fr}
-      .info{padding:28px 24px 100px}
-      .arrow.prev{left:16px}
-      .arrow.next{right:16px}
-      .dots{left:84px;right:84px}
     }
     @media(max-width:560px){
+      .lookbook{width:calc(100% - 24px);margin-top:36px;padding:16px}
+      .lookbook-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:clamp(150px,42vw,220px)}
+      .lookbook-tile:nth-child(1){grid-column:1 / span 2;grid-row:span 2}
+      .lookbook-tile:nth-child(n+2){grid-column:auto;grid-row:auto}
+      .lookbook-cta{align-items:flex-start;flex-direction:column}
+      .lookbook-cta .cta{align-self:flex-start}
       h1{font-size:56px;margin:18px 0 20px}
       .actions .cta{flex:1 1 100%}
       .hero{min-height:clamp(680px,calc(100svh - 76px),840px)}
@@ -341,7 +334,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   readonly heroContentError = signal('');
   readonly marquee = ['home.marquee.shipping', 'home.marquee.style', 'home.marquee.custom', 'home.marquee.appointment'];
 
-  readonly slides = computed(() => this.products.products().slice(0, 6));
+  readonly lookbook = computed(() => this.products.products().slice(0, 5));
   readonly featured = computed(() => {
     const f = this.products.featured();
     return (f.length ? f : this.products.products()).slice(0, 6);
@@ -355,14 +348,10 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     return [...m.values()];
   });
 
-  readonly index = signal(0);
-  readonly paused = signal(false);
   readonly step = signal(0);
   readonly steps = [1, 2, 3];
   readonly failed = signal<ReadonlySet<string>>(new Set());
-  readonly playing = computed(() => !this.paused() && this.slides().length > 1 && !this.a11y.s().motion && !this.prefersReduced());
 
-  private timer?: number;
   private io?: IntersectionObserver;
 
   constructor() {
@@ -371,19 +360,8 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     }).catch(error => {
       this.heroContentError.set(this.api.errorMessage(error, 'No se pudo cargar la imagen principal.'));
     });
-    // Carrusel automático: se detiene al pasar el mouse, al enfocar con teclado o si el usuario reduce animaciones.
-    effect(() => {
-      const playing = this.playing();
-      this.index();
-      clearTimeout(this.timer);
-      if (playing) this.timer = window.setTimeout(() => this.go(1), SLIDE_MS);
-    });
   }
 
-  go(dir: number): void {
-    const n = this.slides().length;
-    if (n) this.index.update(i => (i + dir + n) % n);
-  }
   isFailed(key: string): boolean { return this.failed().has(key); }
   markFailed(key: string): void { this.failed.update(s => new Set(s).add(key)); }
   private prefersReduced(): boolean { return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -397,5 +375,5 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     }), { threshold: 0.12 });
     els.forEach(e => this.io!.observe(e));
   }
-  ngOnDestroy(): void { clearTimeout(this.timer); this.io?.disconnect(); }
+  ngOnDestroy(): void { this.io?.disconnect(); }
 }
