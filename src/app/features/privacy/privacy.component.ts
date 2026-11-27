@@ -29,10 +29,6 @@ const SECTIONS = [
       </header>
 
       <main class="container policy-content">
-        <aside class="draft-note" role="note">
-          <strong>{{ t('privacy.draft.title') }}</strong>
-          <p>{{ t('privacy.draft.body') }}</p>
-        </aside>
         <p class="version">{{ t('privacy.version') }}</p>
 
         @for (section of sections; track section.title) {
@@ -59,9 +55,7 @@ const SECTIONS = [
     h1{margin:18px 0;font:500 clamp(42px,7vw,76px)/1.05 var(--font-editorial);letter-spacing:-.04em}
     .privacy-hero p{max-width:650px;margin:0;color:var(--text-2,#d6cfc3);font-size:15px;line-height:1.8}
     .policy-content{max-width:920px;padding-block:38px 80px}
-    .draft-note{padding:20px 22px;border:1px solid var(--gold,#d9b86a);background:var(--surface,#0a1019)}
-    .draft-note strong{color:var(--gold,#d9b86a);font:500 19px var(--font-editorial)}
-    .draft-note p,.policy-section p,.contact-note p{margin:8px 0 0;color:var(--muted,#a9a194);font-size:14px;line-height:1.85}
+    .policy-section p,.contact-note p{margin:8px 0 0;color:var(--muted,#a9a194);font-size:14px;line-height:1.85}
     .version{margin:18px 0 0;color:var(--muted,#a9a194);font-size:12px}
     .policy-section{padding:26px 0;border-bottom:1px solid var(--line,rgba(217,184,106,.2))}
     .policy-section h2,.contact-note h2{margin:0;font:500 26px var(--font-editorial)}
@@ -69,7 +63,7 @@ const SECTIONS = [
     .contact-link,.back-link{display:inline-block;margin-top:18px;color:var(--gold,#d9b86a);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
     .back-link{margin-top:28px}
     .contact-link:hover,.back-link:hover{text-decoration:underline;text-underline-offset:4px}
-    @media(max-width:600px){.privacy-hero{padding:56px 20px 44px}.policy-content{padding:28px 20px 60px}.policy-section{padding:22px 0}.policy-section h2,.contact-note h2{font-size:23px}.draft-note,.contact-note{padding:18px}}
+    @media(max-width:600px){.privacy-hero{padding:56px 20px 44px}.policy-content{padding:28px 20px 60px}.policy-section{padding:22px 0}.policy-section h2,.contact-note h2{font-size:23px}.contact-note{padding:18px}}
   `]
 })
 export class PrivacyComponent {

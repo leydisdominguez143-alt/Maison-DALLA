@@ -40,7 +40,7 @@ npm run build
 - `/citas` — Solicitud de cita guardada en PostgreSQL
 - `/quienes-somos` — Filosofía, historia y valores de Maison DALLA
 - `/contacto` — Contacto y enlace al aviso de privacidad
-- `/privacidad` — Aviso de privacidad, en borrador para revisión
+- `/privacidad` — Aviso de privacidad de Maison DALLA
 - `/admin` — Panel autenticado para catálogo, contenido, datos comerciales, pedidos y clientes
 
 ## Estructura
@@ -96,10 +96,9 @@ Consulta [server/README.md](./server/README.md) para iniciar API y frontend en
 desarrollo. Los datos de una base SQL Server anterior no se copian
 automáticamente. El checkout guarda pedidos, pero no procesa pagos.
 
-## Antes de publicar comercialmente
-- El catálogo actual se conserva mientras se prepara el definitivo. Revisa los
-  productos, precios y derechos de uso de imágenes (algunas imágenes pueden
-  provenir de Unsplash).
+## Operación y mejoras comerciales
+- Revisa los productos, precios y derechos de uso de imágenes antes de cada
+  publicación del catálogo (algunas imágenes pueden provenir de Unsplash).
 - `public/assets/models/mannequin-female.glb` es opcional y no viene incluido. Si lo agregas, el visor intentará cargarlo; si no existe, utiliza el maniquí geométrico.
 - El maniquí es estilizado; no constituye simulación de ajuste ni predicción antropométrica validada. Las tallas son ilustrativas.
 - Los clientes no proporcionan teléfono ni ciudad; esos campos aparecen vacíos en el panel hasta agregarlos al registro.
@@ -107,16 +106,23 @@ automáticamente. El checkout guarda pedidos, pero no procesa pagos.
 - Configura correo, WhatsApp, Instagram e instrucciones de pago reales en
   `server/.env` o desde la sección «Negocio» del panel; los valores vacíos no
   muestran datos comerciales inventados.
-- Revisa la política de privacidad, la retención de datos y el ITBMS con asesoría apropiada antes de recopilar datos o vender.
-- La instancia PostgreSQL local solo es accesible desde su equipo; todavía no está desplegada en un servicio público.
-- Antes de publicar, aprovisiona API y PostgreSQL administrado en el proveedor elegido, configura HTTPS, CORS y secretos en el servicio de alojamiento, y ejecuta pruebas de producción.
+- El aviso de privacidad describe los datos y proveedores que utiliza el sitio.
+  Completa la identidad legal del negocio y el correo directo de privacidad, y
+  confirma las obligaciones legales y fiscales aplicables antes de operar
+  comercialmente.
+- Según el despliegue actual, el frontend está en Vercel, la API en Render y la
+  base de datos en Neon. Verifica HTTPS, CORS, secretos y el funcionamiento de
+  producción en esos servicios.
 
 ## Pendiente
-1. Reemplazar el catálogo provisional por el catálogo final, sus precios e imágenes.
-2. Confirmar y configurar los datos comerciales reales en `server/.env`.
-3. Publicar API, frontend y conectar una instancia PostgreSQL remota.
-4. Si se desea cobrar en línea, integrar un proveedor oficial con verificación de pagos.
-5. Completar revisión legal de privacidad/fiscalidad y pruebas antes del lanzamiento.
+1. Mantener el catálogo, sus precios e imágenes al día.
+2. Confirmar y configurar los canales comerciales reales en `server/.env` o en
+   el panel administrativo.
+3. Si se desea cobrar en línea, integrar un proveedor oficial con verificación
+   de pagos.
+4. Confirmar los datos legales y fiscales del negocio y revisar periódicamente
+   el aviso de privacidad.
+5. Ejecutar pruebas de producción después de cambios importantes.
 
 ## Actualización UX
 - Añadida la página `/quienes-somos`.
