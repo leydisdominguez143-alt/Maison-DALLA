@@ -17,7 +17,7 @@ const NAV: { id: Section; label: string }[] = [
   { id: 'nosotros', label: 'Nosotros' }, { id: 'contenido', label: 'Contenido' }, { id: 'negocio', label: 'Negocio' },
   { id: 'clientes', label: 'Clientes' }, { id: 'reportes', label: 'Reportes' }
 ];
-const CONTENT_PAGES: TextPage[] = ['site', 'accessibility', 'home', 'catalog', 'appointments', 'contact', 'cart', 'atelier'];
+const CONTENT_PAGES: TextPage[] = ['site', 'accessibility', 'home', 'catalog', 'appointments', 'contact', 'privacy', 'cart', 'atelier'];
 const CATEGORIES: ProductCategory[] = ['Vestidos de noche', 'Blusas', 'Vestidos de XV', 'Camisas', 'Trajes Panameños'];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -58,8 +58,6 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
             <div class="user"><span>Hola, Administración</span><a routerLink="/" class="shop">Ver tienda</a><button type="button" class="btn primary sm" (click)="logout()">Salir</button></div>
           </div>
         </header>
-        <p class="banner">Los cambios del catálogo, el contenido y los datos comerciales se guardan en SQL Server.</p>
-
         <main class="content" id="admin-main">
           @if(data.error()){<p class="err" role="alert">{{data.error()}} <button type="button" class="link" (click)="data.load()">Reintentar</button></p>}
           @switch (section()) {
@@ -96,7 +94,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
             }
 
             @case ('nosotros') {
-              <div class="head"><div><h1>Editar página Nosotros</h1><p class="sub">Los cambios se publican para todos los visitantes al guardarlos en SQL Server.</p></div><button type="button" class="btn ghost" (click)="loadAboutContent()">Recargar</button></div>
+              <div class="head"><div><h1>Editar página Nosotros</h1><p class="sub">Los cambios se publican para todos los visitantes al guardarlos en PostgreSQL.</p></div><button type="button" class="btn ghost" (click)="loadAboutContent()">Recargar</button></div>
               <section class="card">
                 <div class="tools">
                   <label for="about-language">Idioma</label>
@@ -143,7 +141,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
                     <option value="all">Todo el sitio</option>
                     <option value="site">Menú y pie de página</option><option value="home">Inicio</option>
                     <option value="catalog">Catálogo</option><option value="appointments">Citas</option>
-                    <option value="contact">Contacto</option><option value="cart">Bolsa</option>
+                    <option value="contact">Contacto</option><option value="privacy">Privacidad</option><option value="cart">Bolsa</option>
                     <option value="atelier">Probador virtual</option><option value="accessibility">Accesibilidad</option>
                   </select>
                   <label for="content-language">Idioma</label>
@@ -330,7 +328,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
                   @for (s of byStatus(); track s.label) { <div><span class="pill" [attr.data-s]="s.label">{{ s.label }}</span><strong>{{ s.count }}</strong></div> }
                 </div>
               </section>
-              <p class="reset"><button type="button" class="link" (click)="data.load()">Actualizar reportes desde SQL Server</button></p>
+              <p class="reset"><button type="button" class="link" (click)="data.load()">Actualizar reportes desde PostgreSQL</button></p>
             }
           }
         </main>
@@ -352,7 +350,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
                   <label class="upload-btn btn ghost" for="f-upload">Subir desde este equipo</label>
                   <input id="f-upload" class="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" (change)="onImageSelected($event, 'front')" [disabled]="imageProcessing()">
                   @if (imageProcessing()) { <p class="upload-hint" role="status">Optimizando imagen…</p> }
-                  @else { <p class="upload-hint">JPG, PNG, WebP o GIF. Se optimiza y se guarda en SQL Server.</p> }
+                  @else { <p class="upload-hint">JPG, PNG, WebP o GIF. Se optimiza y se guarda en PostgreSQL.</p> }
                   @if (d.image) { <img class="image-preview" [src]="d.image" alt="Vista previa frontal" (error)="imgError($event)"> }
                 </div>
                 <div class="f image-field">
@@ -1073,7 +1071,7 @@ export class AdminComponent {
     const colors = d.colors.filter(c => c.name.trim()).map(c => ({ name: c.name.trim(), hex: c.hex }));
     try {
       await this.products.save({ ...(d.id !== null ? { id: d.id } : {}), name, price, category: d.category, image: d.image.trim(), ...(d.backImage.trim() ? { backImage: d.backImage.trim() } : {}), description: d.description.trim(), madeToMeasure: d.madeToMeasure, featured: d.featured, sizes: d.sizes, colors: colors.length ? colors : [{ name: 'Negro', hex: '#101018' }] });
-      this.notify(d.id ? 'Producto actualizado en SQL Server.' : 'Producto guardado en SQL Server.');
+      this.notify(d.id ? 'Producto actualizado en PostgreSQL.' : 'Producto guardado en PostgreSQL.');
       this.closeEditor();
     } catch (error) {
       this.formError.set(this.api.errorMessage(error, 'No se pudo guardar el producto. Verifica la conexión y tus permisos.'));
@@ -1085,7 +1083,7 @@ export class AdminComponent {
     try {
       await this.products.delete(product.id);
       this.toDelete.set(null);
-      this.notify('Producto eliminado de SQL Server.');
+      this.notify('Producto eliminado de PostgreSQL.');
     } catch (error) {
       this.notify(this.api.errorMessage(error, 'No se pudo eliminar el producto.'));
     }

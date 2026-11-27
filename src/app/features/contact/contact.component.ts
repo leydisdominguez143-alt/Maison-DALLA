@@ -64,17 +64,11 @@ import { ApiService, PublicSettings } from '../../core/services/api.service';
           @if(success()){<p class="form-success" role="status">{{success()}}</p>}
         </form>
 
-        <a class="privacy-card" href="#privacy">
+        <a class="privacy-card" routerLink="/privacidad">
           <span class="privacy-icon" aria-hidden="true">✳</span>
           <span><strong>{{ t('contact.privacy') }}</strong><small>{{ t('contact.privacy.text') }}</small></span>
           <span class="privacy-arrow" aria-hidden="true">↘</span>
         </a>
-
-        <div id="privacy" class="privacy">
-          <span class="eyebrow">{{ t('contact.data') }}</span>
-          <h2>{{ t('contact.care') }}</h2>
-          <p>{{ t('contact.disclaimer') }}</p>
-        </div>
       </div>
     </section>
   `,
@@ -128,10 +122,6 @@ import { ApiService, PublicSettings } from '../../core/services/api.service';
     .privacy-card strong{font:500 20px var(--font-editorial)}
     .privacy-card small{color:var(--muted,#a9a194);font-size:12px;line-height:1.6}
     .privacy-arrow{margin-left:auto;color:var(--gold,#d9b86a);font-size:22px}
-    .privacy{max-width:760px;margin:58px auto 0;padding-top:28px;border-top:1px solid var(--line,rgba(217,184,106,.28));scroll-margin-top:30px}
-    .privacy .eyebrow{color:var(--gold,#d9b86a)}
-    .privacy h2{margin:14px 0;font:500 32px var(--font-editorial)}
-    .privacy p{margin:0;color:var(--muted,#a9a194);font-size:13px;line-height:1.9}
     @media(max-width:700px){.contact-hero{min-height:350px;padding:55px 24px}.hero-mark{right:1%;font-size:260px}.hero-caption{font-size:8px}.contact-content{padding-block:45px 65px}.section-heading{align-items:flex-start;flex-direction:column}.contact-grid{grid-template-columns:1fr}.contact-card{min-height:260px}.contact-form{padding:22px}.contact-fields{grid-template-columns:1fr}.contact-fields .full{grid-column:auto}.privacy-card{align-items:flex-start;padding:18px}.privacy-card small{font-size:11px}}
     @media(max-width:420px){.contact-methods{grid-template-columns:1fr}}
   `]

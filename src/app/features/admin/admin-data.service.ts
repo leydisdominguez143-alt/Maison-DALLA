@@ -73,7 +73,7 @@ export class AdminDataService {
       this.appointments.set(appointments);
       this.inquiries.set(inquiries);
     } catch (error) {
-      this.error.set(this.api.errorMessage(error, 'No se pudieron cargar las ventas desde SQL Server.'));
+      this.error.set(this.api.errorMessage(error, 'No se pudieron cargar las ventas desde PostgreSQL.'));
     } finally {
       this.loading.set(false);
     }

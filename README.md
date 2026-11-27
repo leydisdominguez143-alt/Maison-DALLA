@@ -39,7 +39,8 @@ npm run build
 - `/bolsa` — Carrito y registro de pedidos con pago manual pendiente
 - `/citas` — Solicitud de cita guardada en PostgreSQL
 - `/quienes-somos` — Filosofía, historia y valores de Maison DALLA
-- `/contacto` — Contacto y nota de privacidad
+- `/contacto` — Contacto y enlace al aviso de privacidad
+- `/privacidad` — Aviso de privacidad, en borrador para revisión
 - `/admin` — Panel autenticado para catálogo, contenido, datos comerciales, pedidos y clientes
 
 ## Estructura

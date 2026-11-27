@@ -4,6 +4,7 @@ import { ProductService } from '../../core/services/product.service';
 import { I18nService } from '../../core/services/i18n.service';
 import { AccessibilityService } from '../../core/services/accessibility.service';
 import { ApiService } from '../../core/services/api.service';
+import { IntroSplashComponent } from './intro-splash.component';
 
 const SLIDE_MS = 8500;
 
@@ -16,8 +17,9 @@ const HERO_IMG = 'assets/images/FONDO-PAREJA.png';
 @Component({
   standalone: true,
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [RouterLink, IntroSplashComponent],
   template: `
+    <app-intro-splash></app-intro-splash>
     <!-- ============ HERO ============ -->
     <section class="hero">
       <img class="hero-bg" [src]="heroImg()" alt="" fetchpriority="high" (error)="$any($event.target).style.display='none'">
@@ -187,6 +189,7 @@ const HERO_IMG = 'assets/images/FONDO-PAREJA.png';
     .hero::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,transparent 28%,rgba(5,8,13,.18) 48%,rgba(5,8,13,.72) 100%),linear-gradient(0deg,rgba(5,8,13,.24),transparent 24%)}
     .hero-bg{grid-area:1/1;align-self:center;display:block;width:100%;height:auto;animation:hero-drift 24s ease-in-out infinite alternate}
     .hero-copy{grid-area:1/1;justify-self:end;align-self:center;position:relative;z-index:1;max-width:min(760px,49%);padding:56px 6vw 56px 2vw;color:#f4efe6;text-shadow:0 2px 18px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.6)}
+    :host-context(html.intro-active) .hero .reveal,:host-context(html.intro-active) .hero-bg{animation-play-state:paused}
     .hero .eyebrow{color:#f0cd8e}
     h1{font:500 clamp(54px,6.2vw,108px)/.95 var(--font-editorial);letter-spacing:-.045em;margin:30px 0 32px;color:#f4efe6}
     h1 .line{display:block}

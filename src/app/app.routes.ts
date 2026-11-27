@@ -8,6 +8,7 @@ export const routes: Routes = [
   { path: 'bolsa', loadComponent: () => import('./features/cart/cart.component').then(m => m.CartComponent) },
   { path: 'citas', loadComponent: () => import('./features/appointments/appointments.component').then(m => m.AppointmentsComponent) },
   { path: 'contacto', loadComponent: () => import('./features/contact/contact.component').then(m => m.ContactComponent) },
+  { path: 'privacidad', loadComponent: () => import('./features/privacy/privacy.component').then(m => m.PrivacyComponent) },
   { path: 'admin', loadComponent: () => import('./features/admin/admin.component').then(m => m.AdminComponent) },
   { path: '**', redirectTo: '' }
 ];
