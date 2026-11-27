@@ -16,7 +16,7 @@
     "express-rate-limit": "^7.4.0",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
-    "mssql": "^12.8.1",
+    "pg": "^8.16.3",
     "zod": "^4.6.7"
   }
 }

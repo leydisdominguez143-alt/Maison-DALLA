@@ -27,7 +27,7 @@ router.post('/register', limiter, validate(registerSchema), asyncHandler(async (
     return res.status(409).json({ error: 'Ya existe una cuenta con ese correo.' });
   }
   const info = await db.run(`INSERT INTO dbo.usuarios (nombre, correo, contrasena_hash, rol)
-    OUTPUT INSERTED.id AS id VALUES (?, ?, ?, N'cliente')`, [name, email, bcrypt.hashSync(password, 12)]);
+    VALUES (?, ?, ?, 'cliente') RETURNING id`, [name, email, bcrypt.hashSync(password, 12)]);
   const user = await db.get('SELECT * FROM dbo.usuarios WHERE id = ?', [info.lastInsertRowid]);
   res.status(201).json({ token: signToken(user), user: publicUser(user) });
 }));

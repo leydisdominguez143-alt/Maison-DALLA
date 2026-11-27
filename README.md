@@ -1,6 +1,6 @@
 # Maison DALLA — Atelier Digital
 
-Tienda Angular con backend Express y persistencia en SQL Server. La aplicación
+Tienda Angular con backend Express y persistencia en PostgreSQL. La aplicación
 permite guardar pedidos, solicitudes de cita y consultas; los pagos siguen
 siendo manuales y no se procesan en línea.
 
@@ -10,7 +10,7 @@ siendo manuales y no se procesan en línea.
 
 ## Instalar y ejecutar en local
 
-Configura primero SQL Server y `server/.env` según
+Configura primero PostgreSQL y `server/.env` según
 [server/README.md](./server/README.md). Inicia la API desde una terminal:
 
 ```powershell
@@ -37,7 +37,7 @@ npm run build
 - `/catalogo` — Catálogo con categorías, búsqueda y carrito
 - `/atelier` — Probador 3D, medidas, color y selección de anatomía
 - `/bolsa` — Carrito y registro de pedidos con pago manual pendiente
-- `/citas` — Solicitud de cita guardada en SQL Server
+- `/citas` — Solicitud de cita guardada en PostgreSQL
 - `/quienes-somos` — Filosofía, historia y valores de Maison DALLA
 - `/contacto` — Contacto y nota de privacidad
 - `/admin` — Panel autenticado para catálogo, contenido, datos comerciales, pedidos y clientes
@@ -71,12 +71,12 @@ public/assets/
 - Servicios reactivos con Signals para carrito, productos, medidas y navegación.
 - Interfaz global con modo oscuro/claro, preferencia guardada y paleta adaptable en todas las rutas.
 - Controles globales de accesibilidad y traducciones ES/EN/PT para la navegación, páginas y productos de muestra.
-- Catálogo con búsqueda y categorías cargado desde la API/SQL Server.
-- Carrito reactivo con código de promoción validado también por el servidor, registro/inicio de sesión de clientes y pedidos persistidos en SQL Server.
+- Catálogo con búsqueda y categorías cargado desde la API/PostgreSQL.
+- Carrito reactivo con código de promoción validado también por el servidor, registro/inicio de sesión de clientes y pedidos persistidos en PostgreSQL.
 - Probador Three.js con controles de cámara, maniquí geométrico, color y proporciones ilustrativas.
 - Panel de administración con acceso verificado por la API; catálogo, pedidos,
   citas, consultas, textos multilingües de todo el sitio, imagen principal y
-  datos comerciales se gestionan desde SQL Server.
+  datos comerciales se gestionan desde PostgreSQL.
 - La página Nosotros permite reemplazar sus imágenes principales y agregar
   retratos de los cuatro integrantes desde el panel; las imágenes se optimizan
   a WebP antes de publicarse.
@@ -87,12 +87,13 @@ public/assets/
   no debe marcarse un pago confirmado hasta verificarlo fuera de línea.
 
 ## API y base de datos
-El backend Express de `server/` se conecta a SQL Server, inicializa sus tablas
-y ofrece API para catálogo, usuarios, pedidos, citas y administración. La
-tienda carga catálogo, textos publicados e imagen principal desde la API; las
-opciones de administración requieren una cuenta autorizada. Consulta
-[server/README.md](./server/README.md) para iniciar API y frontend en desarrollo.
-El checkout guarda pedidos, pero no procesa pagos.
+El backend Express de `server/` se conecta a PostgreSQL y crea las tablas que
+faltan al iniciar. Ofrece API para catálogo, usuarios, pedidos, citas y
+administración. La tienda carga catálogo, textos publicados e imagen principal
+desde la API; las opciones de administración requieren una cuenta autorizada.
+Consulta [server/README.md](./server/README.md) para iniciar API y frontend en
+desarrollo. Los datos de una base SQL Server anterior no se copian
+automáticamente. El checkout guarda pedidos, pero no procesa pagos.
 
 ## Antes de publicar comercialmente
 - El catálogo actual se conserva mientras se prepara el definitivo. Revisa los
@@ -106,13 +107,13 @@ El checkout guarda pedidos, pero no procesa pagos.
   `server/.env` o desde la sección «Negocio» del panel; los valores vacíos no
   muestran datos comerciales inventados.
 - Revisa la política de privacidad, la retención de datos y el ITBMS con asesoría apropiada antes de recopilar datos o vender.
-- La instancia SQL Server local solo es accesible desde su red; no está desplegada en Azure ni es una base pública de producción.
-- Antes de publicar, aprovisiona Azure y SQL Server remoto, configura HTTPS, CORS y secretos en el servicio de alojamiento, y ejecuta pruebas de producción.
+- La instancia PostgreSQL local solo es accesible desde su equipo; todavía no está desplegada en un servicio público.
+- Antes de publicar, aprovisiona API y PostgreSQL administrado en el proveedor elegido, configura HTTPS, CORS y secretos en el servicio de alojamiento, y ejecuta pruebas de producción.
 
 ## Pendiente
 1. Reemplazar el catálogo provisional por el catálogo final, sus precios e imágenes.
 2. Confirmar y configurar los datos comerciales reales en `server/.env`.
-3. Publicar API y frontend en Azure y conectar una instancia SQL Server remota.
+3. Publicar API, frontend y conectar una instancia PostgreSQL remota.
 4. Si se desea cobrar en línea, integrar un proveedor oficial con verificación de pagos.
 5. Completar revisión legal de privacidad/fiscalidad y pruebas antes del lanzamiento.
 
@@ -123,7 +124,7 @@ El checkout guarda pedidos, pero no procesa pagos.
 - El modo claro y las preferencias de accesibilidad se aplican globalmente y se conservan entre visitas.
 - En `/admin`, «Contenido» permite editar y publicar textos por página e idioma,
   además de la imagen principal; «Negocio» permite actualizar los canales e
-  instrucciones comerciales. Los cambios se guardan en SQL Server y se
+  instrucciones comerciales. Los cambios se guardan en PostgreSQL y se
   comparten con todos los visitantes.
 - Integrado el canvas Three.js dentro del escenario del atelier, con rotación mediante arrastre y zoom.
 - El visor utiliza un maniquí geométrico de demostración. Los controles alteran proporciones de manera ilustrativa; no predicen el ajuste real de una prenda. Para un avatar realista se requiere un modelo GLB preparado con rig/morph targets y prendas compatibles.

@@ -23,7 +23,7 @@ router.post('/', validate(appointmentSchema), asyncHandler(async (req, res) => {
   const { name, email, date, type, details } = req.body;
   const result = await db.run(`INSERT INTO dbo.citas
     (nombre, correo, fecha_preferida, tipo, detalles)
-    OUTPUT INSERTED.id AS id VALUES (?, ?, ?, ?, ?)`, [name, email, date, type, details]);
+    VALUES (?, ?, ?, ?, ?) RETURNING id`, [name, email, date, type, details]);
   res.status(201).json({ id: result.lastInsertRowid, status: 'nueva' });
 }));
 

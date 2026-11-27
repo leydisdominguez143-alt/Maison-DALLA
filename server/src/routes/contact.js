@@ -14,7 +14,7 @@ const schema = z.object({
 router.post('/', validate(schema), asyncHandler(async (req, res) => {
   const { name, email, message } = req.body;
   const result = await db.run(`INSERT INTO dbo.consultas (nombre, correo, mensaje)
-    OUTPUT INSERTED.id AS id VALUES (?, ?, ?)`, [name, email, message]);
+    VALUES (?, ?, ?) RETURNING id`, [name, email, message]);
   res.status(201).json({ id: result.lastInsertRowid, status: 'nueva' });
 }));
 

@@ -32,17 +32,16 @@ const productSchema = z.object({
 });
 
 async function categoryId(name) {
-  await db.run(`IF NOT EXISTS (SELECT 1 FROM dbo.categorias WHERE nombre = ?)
-    INSERT INTO dbo.categorias (nombre) VALUES (?)`, [name, name]);
+  await db.run('INSERT INTO dbo.categorias (nombre) VALUES (?) ON CONFLICT (nombre) DO NOTHING', [name]);
   return (await db.get('SELECT id FROM dbo.categorias WHERE nombre = ?', [name])).id;
 }
 
 // Público: catálogo
 router.get('/', asyncHandler(async (_req, res) => {
-  res.json((await db.all(`${SELECT} WHERE p.activo = 1 ORDER BY p.id`)).map(toDto));
+  res.json((await db.all(`${SELECT} WHERE p.activo = TRUE ORDER BY p.id`)).map(toDto));
 }));
 router.get('/:id', asyncHandler(async (req, res) => {
-  const row = await db.get(`${SELECT} WHERE p.id = ? AND p.activo = 1`, [Number(req.params.id)]);
+  const row = await db.get(`${SELECT} WHERE p.id = ? AND p.activo = TRUE`, [Number(req.params.id)]);
   if (!row) return res.status(404).json({ error: 'Producto no encontrado.' });
   res.json(toDto(row));
 }));
@@ -53,7 +52,7 @@ router.post('/', requireAdmin, validate(productSchema), asyncHandler(async (req,
   const category = await categoryId(b.category);
   const info = await db.run(`INSERT INTO dbo.productos
     (nombre, descripcion, precio, categoria_id, imagen, back_image, a_medida, tallas, colores, destacado)
-    OUTPUT INSERTED.id AS id VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
   [b.name, b.description, b.price, category, b.image, b.backImage || null, b.madeToMeasure, JSON.stringify(b.sizes), JSON.stringify(b.colors), b.featured]);
   res.status(201).json(toDto(await db.get(`${SELECT} WHERE p.id = ?`, [info.lastInsertRowid])));
 }));
@@ -61,14 +60,14 @@ router.put('/:id', requireAdmin, validate(productSchema), asyncHandler(async (re
   const id = Number(req.params.id), b = req.body;
   const category = await categoryId(b.category);
   const r = await db.run(`UPDATE dbo.productos SET nombre=?, descripcion=?, precio=?, categoria_id=?, imagen=?, back_image=?, a_medida=?, tallas=?, colores=?, destacado=?
-    WHERE id=? AND activo=1`, [b.name, b.description, b.price, category, b.image, b.backImage || null,
+    WHERE id=? AND activo=TRUE`, [b.name, b.description, b.price, category, b.image, b.backImage || null,
     b.madeToMeasure, JSON.stringify(b.sizes), JSON.stringify(b.colors), b.featured, id]);
   if (!r.changes) return res.status(404).json({ error: 'Producto no encontrado.' });
   res.json(toDto(await db.get(`${SELECT} WHERE p.id = ?`, [id])));
 }));
 // Baja lógica: conserva el historial de pedidos que referencian el producto
 router.delete('/:id', requireAdmin, asyncHandler(async (req, res) => {
-  const r = await db.run('UPDATE dbo.productos SET activo = 0 WHERE id = ?', [Number(req.params.id)]);
+  const r = await db.run('UPDATE dbo.productos SET activo = FALSE WHERE id = ?', [Number(req.params.id)]);
   if (!r.changes) return res.status(404).json({ error: 'Producto no encontrado.' });
   res.status(204).end();
 }));
