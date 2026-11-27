@@ -2,7 +2,7 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ApiService, SiteTextOverrides } from './api.service';
 
 export type Lang = 'es' | 'en' | 'pt';
-export type TextPage = 'site' | 'accessibility' | 'home' | 'catalog' | 'about' | 'appointments' | 'contact' | 'privacy' | 'cart' | 'admin' | 'atelier';
+export type TextPage = 'site' | 'accessibility' | 'home' | 'catalog' | 'about' | 'appointments' | 'contact' | 'privacy' | 'cart' | 'orders' | 'admin' | 'atelier';
 export interface EditableText { key: string; page: TextPage; }
 export const LANGS: { code: Lang; label: string; short: string }[] = [
   { code: 'es', label: 'Español', short: 'ES' },
@@ -15,6 +15,7 @@ const D: Record<string, [string, string, string]> = {
   // navegación y cabecera
   'nav.home': ['Inicio', 'Home', 'Início'],
   'nav.catalog': ['Catálogo', 'Catalog', 'Catálogo'],
+  'nav.orders': ['Mis pedidos', 'My orders', 'Meus pedidos'],
   'nav.atelier': ['Probador Virtual', 'Virtual Fitting Room', 'Provador Virtual'],
   'nav.about': ['Nosotros', 'About us', 'Sobre nós'],
   'nav.contact': ['Contacto', 'Contact', 'Contato'],
@@ -107,6 +108,9 @@ const D: Record<string, [string, string, string]> = {
   'cat.backSoon': ['Vista trasera próximamente', 'Back view coming soon', 'Vista traseira em breve'],
   'cat.description': ['Descripción', 'Description', 'Descrição'],
   'cat.sizes': ['Tallas', 'Sizes', 'Tamanhos'],
+  'cat.outOfStock': ['Agotado', 'Out of stock', 'Esgotado'],
+  'cat.stock.untracked': ['Disponibilidad por confirmar', 'Availability to be confirmed', 'Disponibilidade a confirmar'],
+  'cat.stock.available': ['{count} disponibles', '{count} available', '{count} disponíveis'],
   'cat.custom': ['Personalizar', 'Customize', 'Personalizar'],
   'cat.tag.made': ['A medida', 'Made to measure', 'Sob medida'],
   'cat.tag.col': ['Colección', 'Collection', 'Coleção'],
@@ -233,6 +237,35 @@ const D: Record<string, [string, string, string]> = {
   'cart.checkout.notice': ['El pedido queda pendiente de coordinación; no se realiza ningún cobro en línea.', 'The order remains pending coordination; no online charge is made.', 'O pedido fica pendente de coordenação; nenhuma cobrança online é realizada.'],
   'cart.increase': ['Aumentar cantidad', 'Increase quantity', 'Aumentar quantidade'],
   'cart.decrease': ['Reducir cantidad', 'Decrease quantity', 'Reduzir quantidade'],
+  // pedidos del cliente
+  'orders.title': ['Mis pedidos', 'My orders', 'Meus pedidos'],
+  'orders.intro': ['Consulta el estado y el detalle de tus compras.', 'Check the status and details of your purchases.', 'Consulte o status e os detalhes das suas compras.'],
+  'orders.login.title': ['Inicia sesión para ver tus pedidos', 'Sign in to view your orders', 'Entre para ver seus pedidos'],
+  'orders.login.email': ['Correo electrónico', 'Email address', 'E-mail'],
+  'orders.login.password': ['Contraseña', 'Password', 'Senha'],
+  'orders.login.submit': ['Iniciar sesión', 'Sign in', 'Entrar'],
+  'orders.login.loading': ['Cargando…', 'Loading…', 'Carregando…'],
+  'orders.login.customerOnly': ['Esta sección es para cuentas de cliente.', 'This section is for customer accounts.', 'Esta seção é para contas de clientes.'],
+  'orders.logout': ['Cerrar sesión', 'Sign out', 'Sair'],
+  'orders.empty': ['Aún no tienes pedidos registrados.', 'You have no orders yet.', 'Você ainda não tem pedidos.'],
+  'orders.explore': ['Explorar el catálogo', 'Explore the catalog', 'Explorar o catálogo'],
+  'orders.number': ['Pedido #{id}', 'Order #{id}', 'Pedido #{id}'],
+  'orders.date': ['Fecha', 'Date', 'Data'],
+  'orders.items': ['Productos', 'Items', 'Produtos'],
+  'orders.total': ['Total', 'Total', 'Total'],
+  'orders.payment': ['Pago', 'Payment', 'Pagamento'],
+  'orders.payment.pending': ['Pendiente de coordinación', 'Pending coordination', 'Pendente de coordenação'],
+  'orders.payment.confirmed': ['Confirmado manualmente', 'Manually confirmed', 'Confirmado manualmente'],
+  'orders.payment.cancelled': ['Cancelado', 'Cancelled', 'Cancelado'],
+  'orders.payment.rejected': ['Rechazado', 'Rejected', 'Rejeitado'],
+  'orders.manualNotice': ['Los pagos se coordinan manualmente; esta tienda no procesa cobros en línea.', 'Payments are coordinated manually; this shop does not process online charges.', 'Os pagamentos são coordenados manualmente; esta loja não processa cobranças on-line.'],
+  'orders.status.pending': ['Pendiente', 'Pending', 'Pendente'],
+  'orders.status.paid': ['Pagado', 'Paid', 'Pago'],
+  'orders.status.making': ['En confección', 'In production', 'Em confecção'],
+  'orders.status.shipped': ['Enviado', 'Shipped', 'Enviado'],
+  'orders.status.delivered': ['Entregado', 'Delivered', 'Entregue'],
+  'orders.status.cancelled': ['Cancelado', 'Cancelled', 'Cancelado'],
+  'orders.error': ['No se pudieron cargar tus pedidos.', 'Could not load your orders.', 'Não foi possível carregar seus pedidos.'],
   // administración
   'admin.title.a': ['Panel de', 'Administration', 'Painel de'],
   'admin.title.b': ['administración.', 'panel.', 'administração.'],
@@ -480,6 +513,7 @@ export class I18nService {
     if (/^(cat|product)\./.test(key)) return 'catalog';
     if (key.startsWith('appointments.')) return 'appointments';
     if (key.startsWith('privacy.')) return 'privacy';
+    if (key.startsWith('orders.')) return 'orders';
     if (key.startsWith('contact.')) return 'contact';
     if (key.startsWith('cart.')) return 'cart';
     if (key.startsWith('admin.')) return 'admin';

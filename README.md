@@ -37,6 +37,7 @@ npm run build
 - `/catalogo` — Catálogo con categorías, búsqueda y carrito
 - `/atelier` — Probador 3D, medidas, color y selección de anatomía
 - `/bolsa` — Carrito y registro de pedidos con pago manual pendiente
+- `/mis-pedidos` — Acceso de clientes al historial y estado de sus pedidos
 - `/citas` — Solicitud de cita guardada en PostgreSQL
 - `/quienes-somos` — Filosofía, historia y valores de Maison DALLA
 - `/contacto` — Contacto y enlace al aviso de privacidad
@@ -73,6 +74,9 @@ public/assets/
 - Interfaz global con modo oscuro/claro, preferencia guardada y paleta adaptable en todas las rutas.
 - Controles globales de accesibilidad y traducciones ES/EN/PT para la navegación, páginas y productos de muestra.
 - Catálogo con búsqueda y categorías cargado desde la API/PostgreSQL.
+- Inventario total opcional por producto: el stock se reserva al registrar un
+  pedido y se repone al cancelarlo. Los productos existentes quedan sin control
+  de stock hasta que se indique una cantidad en el panel administrativo.
 - Carrito reactivo con código de promoción validado también por el servidor, registro/inicio de sesión de clientes y pedidos persistidos en PostgreSQL.
 - Probador Three.js con controles de cámara, maniquí geométrico, color y proporciones ilustrativas.
 - Panel de administración con acceso verificado por la API; catálogo, pedidos,

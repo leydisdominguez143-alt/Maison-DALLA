@@ -33,6 +33,12 @@ cuenta de administración se configura mediante `ADMIN_EMAIL` y
 `ADMIN_PASSWORD`; no se guarda una contraseña fija en el código. La contraseña
 debe tener al menos 10 caracteres.
 
+El inventario es opcional por producto: `stock = NULL` significa que no se
+controla y una cantidad entera representa unidades disponibles. Los pedidos
+reservan stock dentro de una transacción; al cancelarlos, las unidades
+reservadas se reponen. La migración agrega `stock` y deja sin control las
+cantidades existentes, que se pueden registrar desde el panel administrativo.
+
 ## Ejecutar localmente
 
 ```powershell

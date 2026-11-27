@@ -11,8 +11,8 @@ interface LoginResponse {
 export interface ApiOrder {
   id: number;
   customerId: number;
-  customer: string;
-  email: string;
+  customer?: string;
+  email?: string;
   subtotal: number;
   discount: number;
   itbms: number;
@@ -28,6 +28,8 @@ export interface ApiOrder {
     unitPrice: number;
     quantity: number;
     size: string;
+    color: string;
+    measurements?: { bust: number; waist: number; hips: number; height: number } | null;
   }>;
 }
 
@@ -178,6 +180,10 @@ export class ApiService {
 
   async listOrders(): Promise<ApiOrder[]> {
     return firstValueFrom(this.http.get<ApiOrder[]>('/api/orders', this.authorized()));
+  }
+
+  async listMyOrders(): Promise<ApiOrder[]> {
+    return firstValueFrom(this.http.get<ApiOrder[]>('/api/orders/mine', this.authorized()));
   }
 
   async listCustomers(): Promise<ApiCustomer[]> {

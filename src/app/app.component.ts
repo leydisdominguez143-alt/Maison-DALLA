@@ -108,7 +108,7 @@ import { AccessibilityService, A11y } from './core/services/accessibility.servic
     <footer class="site-footer">
       <a class="foot-mark" routerLink="/">MAISON <span>DALLA</span></a>
       <p>{{ t('footer.tag') }}</p>
-      <div class="foot-links"><a routerLink="/contacto">{{ t('footer.contact') }}</a><a routerLink="/citas">{{ t('footer.private') }}</a><a routerLink="/admin">{{ t('footer.admin') }}</a></div>
+      <div class="foot-links"><a routerLink="/contacto">{{ t('footer.contact') }}</a><a routerLink="/citas">{{ t('footer.private') }}</a><a routerLink="/mis-pedidos">{{ t('nav.orders') }}</a><a routerLink="/admin">{{ t('footer.admin') }}</a></div>
       <small>{{ t('footer.note', { year }) }}</small>
     </footer>
 
@@ -245,7 +245,7 @@ export class AppComponent {
 
   readonly langs = LANGS;
   readonly links = [
-    { k: 'nav.home', path: '/' }, { k: 'nav.catalog', path: '/catalogo' }, { k: 'nav.atelier', path: '/atelier' },
+    { k: 'nav.home', path: '/' }, { k: 'nav.catalog', path: '/catalogo' }, { k: 'nav.orders', path: '/mis-pedidos' }, { k: 'nav.atelier', path: '/atelier' },
     { k: 'nav.about', path: '/quienes-somos' }, { k: 'nav.contact', path: '/contacto' }
   ];
   readonly sizes = [{ v: 100, px: 14, plus: '' }, { v: 115, px: 17, plus: '+' }, { v: 130, px: 20, plus: '++' }, { v: 150, px: 23, plus: '+++' }];

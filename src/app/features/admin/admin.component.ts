@@ -9,7 +9,7 @@ import { I18nService, Lang, TextPage } from '../../core/services/i18n.service';
 import { ABOUT_DEFAULT_IMAGES, AboutImageKey, aboutTextFields } from '../about.component';
 
 type Section = 'dashboard' | 'productos' | 'ventas' | 'citas' | 'consultas' | 'nosotros' | 'contenido' | 'negocio' | 'clientes' | 'reportes';
-interface Draft { id: number | null; name: string; price: number; category: ProductCategory; image: string; backImage: string; description: string; madeToMeasure: boolean; featured: boolean; sizes: string[]; colors: ProductColor[]; }
+interface Draft { id: number | null; name: string; price: number; category: ProductCategory; image: string; backImage: string; description: string; madeToMeasure: boolean; featured: boolean; sizes: string[]; colors: ProductColor[]; stock: number | null; }
 
 const NAV: { id: Section; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' }, { id: 'productos', label: 'Productos' }, { id: 'ventas', label: 'Ventas' },
@@ -17,7 +17,7 @@ const NAV: { id: Section; label: string }[] = [
   { id: 'nosotros', label: 'Nosotros' }, { id: 'contenido', label: 'Contenido' }, { id: 'negocio', label: 'Negocio' },
   { id: 'clientes', label: 'Clientes' }, { id: 'reportes', label: 'Reportes' }
 ];
-const CONTENT_PAGES: TextPage[] = ['site', 'accessibility', 'home', 'catalog', 'appointments', 'contact', 'privacy', 'cart', 'atelier'];
+const CONTENT_PAGES: TextPage[] = ['site', 'accessibility', 'home', 'catalog', 'appointments', 'contact', 'privacy', 'cart', 'orders', 'atelier'];
 const CATEGORIES: ProductCategory[] = ['Vestidos de noche', 'Blusas', 'Vestidos de XV', 'Camisas', 'Trajes Panameños'];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -142,7 +142,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
                     <option value="site">Menú y pie de página</option><option value="home">Inicio</option>
                     <option value="catalog">Catálogo</option><option value="appointments">Citas</option>
                     <option value="contact">Contacto</option><option value="privacy">Privacidad</option><option value="cart">Bolsa</option>
-                    <option value="atelier">Probador virtual</option><option value="accessibility">Accesibilidad</option>
+                    <option value="atelier">Probador virtual</option><option value="orders">Mis pedidos</option><option value="accessibility">Accesibilidad</option>
                   </select>
                   <label for="content-language">Idioma</label>
                   <select id="content-language" [value]="contentLanguage()" (change)="changeContentLanguage(val($event))">
@@ -218,6 +218,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
                         <h3>{{ p.name }}</h3>
                         <p class="price">{{ money(p.price) }}</p>
                         <p class="meta">{{ p.sizes.join(' · ') }}@if (p.madeToMeasure) { · A medida }</p>
+                        <p class="meta">Stock: {{ stockLabel(p.stock) }}</p>
                         <div class="actions">
                           <button type="button" class="btn ghost grow" (click)="openEditor(p)">Editar</button>
                           <button type="button" class="btn danger" [attr.aria-label]="'Eliminar ' + p.name" (click)="toDelete.set(p)">
@@ -342,6 +343,7 @@ const NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
                 <div class="f"><label for="f-name">Nombre</label><input id="f-name" name="name" [(ngModel)]="d.name" required></div>
                 <div class="f"><label for="f-price">Precio (B/.)</label><input id="f-price" name="price" type="number" min="0" step="0.01" [(ngModel)]="d.price" required></div>
                 <div class="f"><label for="f-cat">Categoría</label><select id="f-cat" name="cat" [(ngModel)]="d.category">@for (c of categories; track c) { <option [value]="c">{{ c }}</option> }</select></div>
+                <div class="f"><label for="f-stock">Stock disponible</label><input id="f-stock" name="stock" type="number" min="0" max="1000000" step="1" [(ngModel)]="d.stock" placeholder="Sin control"><small>Deja vacío si no llevas control de inventario.</small></div>
               </div>
               <div class="grid2">
                 <div class="f image-field">
@@ -997,8 +999,8 @@ export class AdminComponent {
   openEditor(p: Product | null): void {
     this.formError.set('');
     this.draft.set(p
-      ? { id: p.id, name: p.name, price: p.price, category: p.category, image: p.image, backImage: p.backImage ?? '', description: p.description, madeToMeasure: p.madeToMeasure, featured: !!p.featured, sizes: [...p.sizes], colors: p.colors.map(c => ({ ...c })) }
-      : { id: null, name: '', price: 0, category: 'Vestidos de noche', image: '', backImage: '', description: '', madeToMeasure: true, featured: false, sizes: ['S', 'M', 'L'], colors: [{ name: 'Negro', hex: '#101018' }] });
+      ? { id: p.id, name: p.name, price: p.price, category: p.category, image: p.image, backImage: p.backImage ?? '', description: p.description, madeToMeasure: p.madeToMeasure, featured: !!p.featured, sizes: [...p.sizes], colors: p.colors.map(c => ({ ...c })), stock: p.stock }
+      : { id: null, name: '', price: 0, category: 'Vestidos de noche', image: '', backImage: '', description: '', madeToMeasure: true, featured: false, sizes: ['S', 'M', 'L'], colors: [{ name: 'Negro', hex: '#101018' }], stock: null });
   }
   closeEditor(): void { this.draft.set(null); this.formError.set(''); }
   async onImageSelected(event: Event, side: 'front' | 'back'): Promise<void> {
@@ -1067,10 +1069,11 @@ export class AdminComponent {
     const name = d.name.trim(), price = Number(d.price);
     if (!name) { this.formError.set('El nombre es obligatorio.'); return; }
     if (!Number.isFinite(price) || price < 0) { this.formError.set('Escribe un precio válido (0 o más).'); return; }
+    if (d.stock !== null && (!Number.isInteger(d.stock) || d.stock < 0 || d.stock > 1_000_000)) { this.formError.set('El stock debe ser un entero entre 0 y 1,000,000, o quedar vacío.'); return; }
     if (!d.sizes.length) { this.formError.set('Elige al menos una talla.'); return; }
     const colors = d.colors.filter(c => c.name.trim()).map(c => ({ name: c.name.trim(), hex: c.hex }));
     try {
-      await this.products.save({ ...(d.id !== null ? { id: d.id } : {}), name, price, category: d.category, image: d.image.trim(), ...(d.backImage.trim() ? { backImage: d.backImage.trim() } : {}), description: d.description.trim(), madeToMeasure: d.madeToMeasure, featured: d.featured, sizes: d.sizes, colors: colors.length ? colors : [{ name: 'Negro', hex: '#101018' }] });
+      await this.products.save({ ...(d.id !== null ? { id: d.id } : {}), name, price, category: d.category, image: d.image.trim(), ...(d.backImage.trim() ? { backImage: d.backImage.trim() } : {}), description: d.description.trim(), madeToMeasure: d.madeToMeasure, featured: d.featured, sizes: d.sizes, colors: colors.length ? colors : [{ name: 'Negro', hex: '#101018' }], stock: d.stock });
       this.notify(d.id ? 'Producto actualizado en PostgreSQL.' : 'Producto guardado en PostgreSQL.');
       this.closeEditor();
     } catch (error) {
@@ -1103,6 +1106,9 @@ export class AdminComponent {
   }
   paymentName(method: string): string {
     return ({ transferencia: 'Transferencia', yappy: 'Yappy', coordinar: 'Coordinar' } as Record<string, string>)[method] ?? 'No especificado';
+  }
+  stockLabel(stock: number | null): string {
+    return stock === null ? 'Sin control' : stock === 0 ? 'Agotado' : `${stock} disponibles`;
   }
   async setAppointmentStatus(appointment: Appointment, value: string): Promise<void> {
     if (!['nueva', 'confirmada', 'cancelada'].includes(value)) return;

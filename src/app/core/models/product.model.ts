@@ -12,4 +12,5 @@ export interface Product {
   sizes: string[];
   colors: ProductColor[];
   featured?: boolean;
+  stock: number | null;
 }
