@@ -108,6 +108,7 @@ const D: Record<string, [string, string, string]> = {
   'cat.backSoon': ['Vista trasera próximamente', 'Back view coming soon', 'Vista traseira em breve'],
   'cat.description': ['Descripción', 'Description', 'Descrição'],
   'cat.sizes': ['Tallas', 'Sizes', 'Tamanhos'],
+  'cat.colors': ['Color', 'Color', 'Cor'],
   'cat.outOfStock': ['Agotado', 'Out of stock', 'Esgotado'],
   'cat.stock.untracked': ['Disponibilidad por confirmar', 'Availability to be confirmed', 'Disponibilidade a confirmar'],
   'cat.stock.available': ['{count} disponibles', '{count} available', '{count} disponíveis'],
